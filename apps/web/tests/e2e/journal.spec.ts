@@ -1,0 +1,60 @@
+import { test, expect, type Page } from "@playwright/test";
+async function today(page:Page){await page.goto("/");await expect(page.getByRole("heading",{name:"Hari ini",exact:true})).toBeVisible();}
+async function addManual(page:Page,name:string,check=false){
+  await page.getByRole("button",{name:"Tambah",exact:true}).click();
+  await page.getByRole("button",{name:check?"Cek gizi":"Catat konsumsi"}).click();
+  await page.getByLabel("Nama makanan").fill(name);
+  await page.getByLabel("Asal nilai").selectOption("label");
+  await page.getByLabel("Sumber / asumsi").fill("Label sintetis untuk uji");
+  await page.getByLabel("Dimakan (serving)").fill("1.5");
+  await page.getByLabel("Energi komponen 1").fill("160");
+  await page.getByLabel("Protein komponen 1").fill("8");
+  await page.getByLabel("Karbohidrat komponen 1").fill("20");
+  await page.getByLabel("Lemak komponen 1").fill("5");
+  await page.getByRole("button",{name:check?"Hitung gizi":"Catat",exact:true}).click();
+}
+test("manual meal persistence, correction and deletion",async({page})=>{
+  await today(page);await addManual(page,"Menu uji");await expect(page.getByRole("heading",{name:"Detail konsumsi"})).toBeVisible();
+  await expect(page.getByText("240 kcal",{exact:true}).first()).toBeVisible();
+  await page.reload();await expect(page.getByRole("button",{name:/Menu uji/})).toBeVisible();
+  await page.getByRole("button",{name:/Menu uji/}).click();await page.getByRole("button",{name:"Koreksi",exact:true}).click();
+  await page.getByLabel("Dimakan (serving)").fill("0.5");await page.getByRole("button",{name:"Simpan koreksi"}).click();
+  await expect(page.getByText("80 kcal",{exact:true}).first()).toBeVisible();
+  page.once("dialog",d=>d.accept());await page.getByRole("button",{name:"Hapus",exact:true}).click();
+  await expect(page.getByText("Belum ada konsumsi tercatat")).toBeVisible();
+});
+test("check is not an entry; convert once with actual portion; unknown added sugar",async({page})=>{
+  await today(page);await addManual(page,"Cek uji",true);await expect(page.getByRole("heading",{name:"Hasil cek gizi"})).toBeVisible();
+  await page.reload();await expect(page.getByText("Belum ada konsumsi tercatat")).toBeVisible();
+  await page.getByRole("button",{name:"Riwayat",exact:true}).click();await page.getByRole("button",{name:/Cek uji/}).click();await page.getByRole("button",{name:"Catat yang dimakan"}).click();
+  await page.getByLabel("Dimakan (serving)").fill("0.5");await page.getByRole("button",{name:"Catat",exact:true}).click();await expect(page.getByRole("heading",{name:"Detail konsumsi"})).toBeVisible();
+  await expect(page.getByText("80 kcal",{exact:true}).first()).toBeVisible();await expect(page.getByText("Belum diketahui",{exact:true}).first()).toBeVisible();
+  await page.reload();await expect(page.getByRole("button",{name:/Cek uji/})).toHaveCount(1);
+});
+test("target, water, dark mode, offline shell and persisted journal",async({page,context})=>{
+  await today(page);await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
+  await page.getByRole("button",{name:"Buka profil"}).click();await page.getByRole("button",{name:"Atur",exact:true}).click();
+  await page.getByLabel("Energi (kkal)").fill("2500");await page.getByLabel("Protein (g)").fill("130");await page.getByLabel("Batas gula tambahan (g)").fill("0");await page.getByLabel("Target minum (ml)").fill("2000");await page.getByRole("button",{name:"Terapkan target"}).click();await expect(page.getByRole("heading",{name:"Profil dan target"})).toBeVisible();
+  await page.getByLabel("Tema").selectOption("dark");await expect(page.locator("html")).toHaveAttribute("data-theme","dark");
+  await page.reload();await page.getByRole("button",{name:/Air putih/}).click();await page.getByRole("button",{name:"500 ml",exact:true}).click();await page.getByRole("button",{name:"Simpan minuman"}).click();
+  await expect(page.getByText("500 ml",{exact:true}).last()).toBeVisible();await page.reload();
+  await expect(page.getByRole("button",{name:/Air putih.*500/})).toBeVisible();await context.setOffline(true);await page.reload();await expect(page.getByRole("heading",{name:"Hari ini",exact:true})).toBeVisible();
+  await addManual(page,"Offline uji");await expect(page.getByRole("heading",{name:"Detail konsumsi"})).toBeVisible();await page.reload();await expect(page.getByRole("button",{name:/Offline uji/})).toBeVisible();
+});
+test("responsive dashboard and no external network",async({page})=>{
+  const external:string[]=[];page.on("request",r=>{if(!r.url().startsWith("http://localhost:4173/")&&!r.url().startsWith("data:"))external.push(r.url());});
+  for(const w of [360,390,768,1366]){await page.setViewportSize({width:w,height:844});await today(page);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();}
+  expect(external).toEqual([]);
+});
+test("encrypted backup downloads and restore preview requires confirmation",async({page})=>{
+  await today(page);await addManual(page,"Cadangan uji");await expect(page.getByRole("heading",{name:"Detail konsumsi"})).toBeVisible();await page.reload();await expect(page.getByRole("button",{name:/Cadangan uji/})).toBeVisible();
+  await page.getByRole("button",{name:"Buka profil"}).click();await page.getByRole("button",{name:/Data dan privasi/}).click();await page.getByRole("button",{name:/Cadangan terenkripsi/}).click();
+  await page.getByLabel("Kata sandi (minimal 12 karakter)").fill("synthetic-test-password");
+  await page.getByLabel("Ulangi kata sandi").fill("synthetic-test-password");
+  const downloadPromise=page.waitForEvent("download");await page.getByRole("button",{name:"Ekspor terenkripsi"}).click();const download=await downloadPromise;const path=await download.path();
+  expect(path).toBeTruthy();
+  await page.getByLabel("File cadangan").setInputFiles(path!);await page.getByLabel("Kata sandi cadangan",{exact:true}).fill("wrong-password");await page.getByRole("button",{name:"Periksa cadangan"}).click();await expect(page.getByRole("alert")).toContainText("Kata sandi salah");
+  await page.getByLabel("Kata sandi cadangan",{exact:true}).fill("synthetic-test-password");await page.getByRole("button",{name:"Periksa cadangan"}).click();
+  await expect(page.getByText("1 konsumsi · 0 minuman mandiri · 0 target")).toBeVisible();await expect(page.getByRole("button",{name:"Pulihkan dan ganti jurnal"})).toBeDisabled();
+  await page.getByRole("checkbox").check();await page.getByRole("button",{name:"Pulihkan dan ganti jurnal"}).click();await expect(page.getByRole("button",{name:/Cadangan uji/})).toBeVisible();
+});

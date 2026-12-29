@@ -1,0 +1,7 @@
+import { useEffect, useState } from "react";
+export function StorageStatus(){
+ const [status,setStatus]=useState("Memeriksa dukungan browser…"),[ready,setReady]=useState(false),[busy,setBusy]=useState(false);
+ async function refresh(){try{const st=navigator.storage;if(!st){setStatus("Storage API tidak didukung.");return;}const [persistent,estimate]=await Promise.all([st.persisted(),st.estimate()]);let usage=estimate.usage??0;setStatus((persistent?"Penyimpanan persisten":"Penyimpanan biasa (dapat dibersihkan browser)")+" · penggunaan situs "+(usage/1024/1024).toFixed(1)+" MiB");}catch{setStatus("Status penyimpanan tidak tersedia.");}}
+ useEffect(()=>{void refresh();if("serviceWorker" in navigator){const update=()=>setReady(!!navigator.serviceWorker.controller);update();navigator.serviceWorker.addEventListener("controllerchange",update);return()=>navigator.serviceWorker.removeEventListener("controllerchange",update);}},[]);
+ return <div className="card detail-nutrition"><h2>Kesiapan offline</h2><p className="muted">{ready?"Aset aplikasi sudah dikontrol service worker.":"Cache aplikasi belum siap; buka build produksi dari HTTPS atau localhost."}</p><p className="muted">{status}</p>{navigator.storage?.persist&&<button className="secondary" disabled={busy} onClick={async()=>{setBusy(true);try{await navigator.storage.persist();}catch{}finally{await refresh();setBusy(false);}}}>Minta penyimpanan persisten</button>}<p className="muted">Browser tetap bisa kehilangan data jika situs dihapus atau perangkat hilang. Buat cadangan terenkripsi.</p></div>;
+}

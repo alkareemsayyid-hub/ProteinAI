@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { format } from "../src/decimal.ts";
+import { validateMeal, mealSummary, validateTarget, targetForDate, hydration, assertDate, type MealInput, type TargetRecord } from "../src/journal.ts";
+
+const meal:MealInput={name:"Fixture",date:"2026-12-29",time:"17:00",category:"auto",note:"",drink:null,items:[{id:"rice",name:"Nasi",unit:"g",basisAmount:"100",amount:"150",source:"Synthetic fixture",condition:"Matang",evidence:"reference",values:{energy:"180",protein:"3",totalSugar:"0.02"}}]};
+test("input per 100g calculation and persistent textual quantities",()=>{const m=validateMeal(meal);assert.equal(format(mealSummary([m],"energy").value!,0),"270");assert.equal(format(mealSummary([m],"protein").value!,1),"4.5");assert.equal(mealSummary([m],"addedSugar").state,"unknown");});
+test("partial hidden ingredient is not silently zero",()=>{const m=validateMeal({...meal,items:[...meal.items,{...meal.items[0],id:"sauce",name:"Saus",amount:"",values:{energy:"100"}}]});const s=mealSummary([m],"energy");assert.equal(s.state,"partial");assert.equal(format(s.value!,0),"270");assert.equal(s.unknownItemIds.length,1);});
+test("same component ID in independent meals contributes twice",()=>assert.equal(format(mealSummary([meal,meal],"energy").value!,0),"540"));
+test("validation rejects dates, bad source amount and ambiguous decimals",()=>{assert.throws(()=>assertDate("2026-02-30"));assert.throws(()=>validateMeal({...meal,items:[{...meal.items[0],basisAmount:"0"}]}));assert.throws(()=>validateMeal({...meal,items:[{...meal.items[0],amount:"1.000,5"}]}));});
+test("target zero only allowed for added sugar; empty stays missing",()=>{const t=validateTarget({effectiveDate:meal.date,values:{addedSugar:"0",energy:""},hydrationBasis:"waterOnly"});assert.equal(t.values.addedSugar,"0");assert.equal(t.values.energy,undefined);assert.throws(()=>validateTarget({...t,values:{energy:"0"}}));});
+test("historical target not overwritten by future target",()=>{const a:TargetRecord={id:"a",createdAt:"2026-12-28T00:00:00.000Z",effectiveDate:"2026-12-28",values:{energy:"2200"},hydrationBasis:"waterOnly"};const b={...a,id:"b",effectiveDate:"2026-12-30",values:{energy:"2400"}};assert.equal(targetForDate([a,b],meal.date)?.id,"a");assert.equal(targetForDate([a,b],"2026-12-30")?.id,"b");});
+test("hydration counts water independently and unknown volume stays partial",()=>{const d={name:"Water",date:meal.date,time:meal.time,kind:"water" as const,volumeMl:"500"};const drinks=[d,{...d,kind:"other" as const,volumeMl:"250"},{...d,volumeMl:""}];assert.equal(format(hydration(drinks,"waterOnly").value!,0),"500");assert.equal(format(hydration(drinks,"allDrinkVolume").value!,0),"750");assert.equal(hydration(drinks,"waterOnly").missing,1);});
+
+import { estimateEnergy,calculateCarbohydrate } from "../src/targets.ts";
+test("T35 EER approved formula with synthetic adult fixture and no multiplier",()=>{const i={group:"male",activity:"inactive",age:"25",heightCm:"170",weightKg:"65",eligibleAdult:true} as const;assert.equal(format(estimateEnergy(i).value,2),"2503.82");assert.equal(format(estimateEnergy({...i,activity:"lowActive"}).value,2),"2692.82");assert.throws(()=>estimateEnergy({...i,eligibleAdult:false}));assert.throws(()=>estimateEnergy({...i,age:"18"}));});
+test("T37 exact carbohydrate calculation rejects inconsistent macro input",()=>{assert.equal(format(calculateCarbohydrate("2600","104","80"),0),"366");assert.throws(()=>calculateCarbohydrate("100","100","100"));});

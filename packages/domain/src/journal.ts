@@ -1,0 +1,96 @@
+import { add, cmp, decimal, nonnegative, ZERO, type Rational } from "./decimal.ts";
+import { calculate, NUTRIENTS, summarize, type BasisUnit, type Evidence, type Item, type Nutrient, type SourceSnapshot } from "./nutrition.ts";
+import { mealCategory, type MealCategory } from "./time.ts";
+
+export const CODES=Object.keys(NUTRIENTS) as Nutrient[];
+export const MAIN_CODES=["energy","protein","carbs","fat","addedSugar","fiber"] as const;
+export const nutrientNames:Record<Nutrient,string>={energy:"Energi",protein:"Protein",carbs:"Karbohidrat",fat:"Lemak",addedSugar:"Gula tambahan",totalSugar:"Gula total (label)",fiber:"Serat",saturatedFat:"Lemak jenuh",sodium:"Natrium",cholesterol:"Kolesterol"};
+export type ItemInput={id:string;name:string;amount:string;basisAmount:string;unit:BasisUnit;condition:string;source:string;evidence:Exclude<Evidence,"unknown">;values:Partial<Record<Nutrient,string>>};
+export type MealInput={name:string;date:string;time:string;category:MealCategory|"auto";items:ItemInput[];note:string;drink:{volumeMl:string;kind:"other"|"water"}|null};
+export type MealRecord=MealInput&{id:string;category:MealCategory;categoryMode:"auto"|"explicit";revision:number;createdAt:string;updatedAt:string};
+export type MealHead=Omit<MealRecord,"items">;
+export type ItemRow=Omit<ItemInput,"values">&{mealId:string;position:number};
+export type NutrientRow={id:string;mealId:string;itemId:string;code:Nutrient;snapshot:SourceSnapshot};
+export type DrinkInput={date:string;time:string;name:string;kind:"water"|"other";volumeMl:string};
+export type DrinkRecord=DrinkInput&{id:string;revision:number;mealId?:string};
+export type TargetKey="energy"|"protein"|"carbs"|"fat"|"addedSugar"|"fiber"|"waterMl";
+export const TARGET_KEYS:TargetKey[]=["energy","protein","carbs","fat","addedSugar","fiber","waterMl"];
+export type TargetInput={effectiveDate:string;values:Partial<Record<TargetKey,string>>;hydrationBasis:"waterOnly"|"allDrinkVolume"};
+export type TargetRecord=TargetInput&{id:string;createdAt:string};
+export type Review="complete"|"partial"|"unreviewed";
+export type AnalysisRecord={id:string;revision:number;draft:MealInput;createdAt:string;convertedMealId?:string};
+
+export function assertDate(value:string):string {
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||value<"1900-01-01"||value>"2200-12-31"||!Number.isFinite(Date.parse(value+"T00:00:00Z"))||new Date(value+"T00:00:00Z").toISOString().slice(0,10)!==value) throw new Error("Tanggal tidak valid.");
+  return value;
+}
+function bounded(s:string,label:string,max:number,allowEmpty=false):string {
+  if(typeof s!=="string"||s.trim().length>max||(!allowEmpty&&!s.trim())) throw new Error(label+" tidak valid.");
+  return s.trim();
+}
+function validId(s:string):string { if(!/^[a-zA-Z0-9_-]{1,100}$/.test(s))throw new Error("ID tidak valid.");return s; }
+function quantity(s:string,max:string,allowZero:boolean):string {
+  const r=nonnegative(s);if(cmp(r,decimal(max))>0||(!allowZero&&cmp(r,ZERO)===0))throw new Error("Jumlah di luar batas validasi.");
+  // Canonical textual input (no floating point, decimal comma accepted).
+  return s.replace(",",".").replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"");
+}
+export function validateMeal(m:MealInput):MealInput {
+  assertDate(m.date);mealCategory(m.time,m.category==="auto"?undefined:m.category);
+  if(!Array.isArray(m.items)||!m.items.length||m.items.length>30)throw new Error("Masukkan 1–30 komponen makanan.");
+  const ids=new Set<string>();
+  const items=m.items.map(i=>{
+    validId(i.id);if(ids.has(i.id))throw new Error("Komponen duplikat.");ids.add(i.id);
+    if(!["g","ml","serving","package"].includes(i.unit)||!["label","reference","estimated"].includes(i.evidence))throw new Error("Basis atau bukti tidak valid.");
+    const amount=i.amount===""?"":quantity(i.amount,"100000",false),basisAmount=quantity(i.basisAmount,"100000",false);
+    const values:ItemInput["values"]={};
+    if(!i.values||typeof i.values!=="object"||Array.isArray(i.values))throw new Error("Nutrisi tidak valid.");
+    for(const [k,v] of Object.entries(i.values)){if(!Object.hasOwn(NUTRIENTS,k)||typeof v!=="string")throw new Error("Nutrisi tidak valid.");if(v.trim()!=="")values[k as Nutrient]=quantity(v,"1000000",true);}
+    return {id:i.id,name:bounded(i.name,"Nama komponen",120),amount,basisAmount,unit:i.unit,condition:bounded(i.condition,"Kondisi",150),source:bounded(i.source,"Sumber",350),evidence:i.evidence,values};
+  });
+  const drink=m.drink?{kind:m.drink.kind,volumeMl:m.drink.volumeMl===""?"":quantity(m.drink.volumeMl,"100000",false)}:null;
+  if(drink&&!["water","other"].includes(drink.kind))throw new Error("Jenis minuman tidak valid.");
+  return {name:bounded(m.name,"Nama makanan",150),date:m.date,time:m.time,category:m.category,items,note:bounded(m.note,"Catatan",1000,true),drink};
+}
+export function snapshot(i:ItemInput,code:Nutrient):SourceSnapshot {
+  const v=i.values[code]??null;
+  return {id:"manual-"+i.id,version:"manual-v1",sourceValue:v,code,unit:NUTRIENTS[code],basisAmount:i.basisAmount,basisUnit:i.unit,condition:i.condition,evidence:v===null?"unknown":i.evidence,assumption:i.source};
+}
+export function calculatedItems(meals:readonly MealInput[]):Item[] {
+  return meals.flatMap((m,index)=>m.items.map(i=>({id:index+"_"+i.id,name:i.name,nutrients:CODES.map(code=>{
+    const src=snapshot(i,code);
+    // Missing quantity makes calculated amount unknown, even if source declaration is known.
+    return i.amount===""?{code,value:null,evidence:"unknown" as const,source:src,portion:{amount:"",unit:i.unit}}:calculate(src,{amount:i.amount,unit:i.unit});
+  })})));
+}
+export function mealSummary(meals:readonly MealInput[],code:Nutrient){return summarize(calculatedItems(meals),code);}
+export function validateDrink(d:DrinkInput):DrinkInput {
+  assertDate(d.date);mealCategory(d.time);
+  if(!["water","other"].includes(d.kind))throw new Error("Jenis minuman tidak valid.");
+  return {date:d.date,time:d.time,name:bounded(d.name,"Nama minuman",150),kind:d.kind,volumeMl:d.volumeMl===""?"":quantity(d.volumeMl,"100000",false)};
+}
+export function hydration(drinks:readonly DrinkInput[],basis:TargetInput["hydrationBasis"]) {
+  const relevant=drinks.filter(x=>basis==="allDrinkVolume"||x.kind==="water");
+  let sum=ZERO,known=0,missing=0;
+  for(const d of relevant){if(d.volumeMl==="")missing++;else {sum=add(sum,nonnegative(d.volumeMl));known++;}}
+  return {value:known?sum:null,missing,known};
+}
+export function validateTarget(t:TargetInput):TargetInput {
+  assertDate(t.effectiveDate);
+  if(!["waterOnly","allDrinkVolume"].includes(t.hydrationBasis)||!t.values||typeof t.values!=="object"||Array.isArray(t.values))throw new Error("Target tidak valid.");
+  const values:TargetInput["values"]={};
+  for(const [k,v] of Object.entries(t.values)){
+    if(!TARGET_KEYS.includes(k as TargetKey)||typeof v!=="string")throw new Error("Target tidak valid.");
+    if(v!=="")values[k as TargetKey]=quantity(v,"100000",k==="addedSugar");
+  }
+  return {effectiveDate:t.effectiveDate,hydrationBasis:t.hydrationBasis,values};
+}
+export function targetForDate(targets:readonly TargetRecord[],date:string):TargetRecord|undefined {
+  return targets.filter(t=>t.effectiveDate<=date).sort((a,b)=>b.effectiveDate.localeCompare(a.effectiveDate)||b.createdAt.localeCompare(a.createdAt)||b.id.localeCompare(a.id))[0];
+}
+export function progress(value:Rational|null,target:string|undefined) {
+  if(value===null||target===undefined)return null;
+  const t=nonnegative(target);if(cmp(t,ZERO)===0)return null;
+  // Only presentation ratios use floating point.
+  const ratio=Number(value.n)/Number(value.d)/(Number(t.n)/Number(t.d));
+  return Number.isFinite(ratio)?Math.max(0,Math.min(100,ratio*100)):null;
+}
