@@ -14,4 +14,4 @@ Personal nutrition and hypertrophy companion (Coach Sein). Follow PRD v1.0, Phas
 This repository is the canonical source for development. Inspect the current branch and code before editing. Keep focused commits; use branches and pull requests for substantive changes; do not overwrite unrelated work or merge without owner direction. Run applicable checks, document limitations and provide commit/PR URLs. Do not deliver development as ZIP files.
 
 ## Architecture and next work
-See README.md and docs/IMPLEMENTATION.md. Next: validate frontend build and exact arithmetic representation, then implement transactional local journal with Dexie, related UI, targets and offline functionality. OCR and local model inference follow after the core is stable. Preserve previously agreed requirements.
+See README.md and docs/IMPLEMENTATION.md. The manual local journal is implemented in Phase 05A. Validate the branch and pending gates in docs/IMPLEMENTATION.md. Next: Phase 05B nutrition catalog, label OCR, media lifecycle and local companion; preserve working journal and run regression tests. Preserve previously agreed requirements.

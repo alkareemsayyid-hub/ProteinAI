@@ -1,32 +1,46 @@
-# Protein AI — Phase 05A.1 starter v0.1.0
+# Protein AI — v0.2.0
 
-Baseline architecture: PRD v1.0, Phase 03.4 visual specification and Phase 04 Technical Design v1.0. The project is a **starter**, not a functional journal or a release.
+Personal nutrition and hypertrophy journal, mobile-first and local-first. This branch implements the Phase 05A foundation and manual Core Nutrition Journal (Phase 05A.2). It is **not** a complete P0 release: image recognition, OCR, real AI chat, and physical device QA are still pending.
 
-## Run tests (no dependency install)
-Node.js 24 or later:
+## Development
+
+Requires Node.js 24 or later. The npm lockfile is committed.
+
 ```sh
+npm ci
 npm test
-```
-15 deterministic test cases executed with Node 24.24.0 and passed. All values are synthetic fixtures; none are a personal recommendation.
-
-## Run the UI shell on your laptop (internet for dependency install)
-```sh
-npm install
 npm run dev
 ```
-The React+Vite shell is not tested in this environment; npm registry access is not available. Dependency versions are initial candidates, not a verified lockfile. A fresh install may resolve newer versions. Before implementation continues, verify versions, licenses, install, compile, browser test, and commit the resulting lockfile. No hosting, external AI API, or deployment has been configured.
+
+Use a production build to validate PWA/offline behavior:
+
+```sh
+npm run build
+npm run preview --workspace @protein-ai/web
+```
+
+Open the preview from localhost. For phone installation use a reviewed HTTPS static deployment in Phase 07; plain HTTP LAN origins do not offer all required browser capabilities. First load and service worker activation are required before offline use. The journal is stored per browser/device/origin, not synchronized.
+
+### End-to-end tests
+
+```sh
+npx playwright install chromium
+npm run build
+npm run test:e2e
+```
+
+An existing Chrome/Chromium executable can be supplied through `CHROMIUM_PATH`. Do not use real meal or health data as fixtures. No GitHub Actions, paid service, API provider, cloud database, telemetry, or deployment is configured.
 
 ## Implemented
-- Dependency-free TypeScript reference arithmetic using exact rationals (BigInt), strict bounded decimal input, per-mass/volume/serving/package computation, explicit provenance, unknown and incomplete nutrient states, duplicate ID guards.
-- Jakarta local date and meal category boundaries.
-- Hydration fraction helper and serving conversion.
-- Lightweight React shell with Phase 03.4 colors, responsive CSS, no fabricated counts or targets.
 
-## Next
-- Confirm arithmetic storage representation (decimal snapshots as Phase 04 or exact rational serialization plus basis; current BigInt objects are in-memory only), compare to decimal.js/big.js, add serialization and domain validators before persisting.
-- Install and typecheck scaffold, add actual UI assets/fonts, design S01–S16 based on Phase 03.4 and 03.5, not the starter layout.
-- Add Dexie schema/versioned migrations, repository transaction boundaries, event ownership, idempotency, edit/delete, and tests.
-- Add target version and water logging, local reference sources, PWA service worker and offline tests. No OCR or AI yet.
-- Implement companion transport later, after security/availability decision and real device benchmarks.
+- Responsive red dashboard, DM Sans packaged locally, light/dark themes, empty/unknown/partial states, and review by day.
+- Manual consumption and Cek Gizi (separate from journal), multi-component input, per-serving/per-package/per-weight/per-volume computation, source/basis metadata, correction and deletion.
+- Exact calculation, added sugar distinct from total sugar, hydration with separate water/all-drink basis, date-based manual target versions, local profile name.
+- Dexie/IndexedDB transactions, idempotent operation receipts, revision guards, atomic conversion, history.
+- PWA manifest and versioned precache for static assets; local journal available without a connection after initialization.
+- Encrypted backup export and restore preview; explicit replacement, no plaintext backup; storage persistence status.
+- Rule-based Coach Sein summary grounded in data (not LLM chat).
 
-No records are stored or uploaded by the shell. No service-worker/PWA install, camera, reminders, backup, chat, live inference or database implementation yet.
+## Important limitations
+
+This is a private-development build. No personal records in the repository. Browser storage is not the same as encrypted disk storage; use device screen lock and encrypted backups. The app-level PIN/vault, full profile eligibility UI, automatic target suggestions, photo retention, local nutrition catalog, reminders, actual AI/OCR, paired transport, and production hardening are not implemented. No diagnosis, compensation, or automatic calorie adjustment. See [implementation notes](docs/IMPLEMENTATION.md) for validation and traceability.

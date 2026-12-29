@@ -1,7 +1,43 @@
-# Phase 05A.1 checkpoint
+# Phase 05A.1 / 05A.2 — implementation checkpoint
 
-Status: partial implementation, not accepted for release and not a replacement for the approved high-fidelity UI. Domain is independent of React and persistence. Root npm workspaces instantiate initial repository layout. The source snapshot API is only a preliminary domain contract and not a validator for arbitrary imported JSON. BigInt rational arithmetic was chosen as a dependency-free test reference in this checkpoint; actual persistence and the approved decimal arithmetic dependency require evaluation. Do not persist raw BigInt through JSON. Precision is limited to 6 fractional digits for numeric inputs and 12 integer digits. Refuse unsupported precision rather than silently round serving quantities.
+## Architecture
 
-Covered test cases (full paths still pending): T14, T25, T26, T30, T32, T33, T34, T39; additional unit validation and time-zone/duplicate guards. Not covered: actual journal transaction idempotency, stale revision, profile eligibility, target versions, OCR, AI quality, schema and DB migration, end-to-end UI, privacy and offline behavior, actual device performance.
+Repository root has npm workspaces. `packages/domain/src` is pure TypeScript domain logic. `apps/web/src/infra` owns Dexie transactions and Web Crypto; UI features call those interfaces. No public backend or remote inference endpoint. The manual journal is usable independently of any model.
 
-Keep data local. Do not treat unknown as zero. No API provider, remote DB or paid service in the starter.
+Phase 05A.1 closes the bootstrap build, dependency lockfile, initial domain engine and UI tokens/routes. Phase 05A.2 implements the working core journal before food intelligence. The manual pathways and storage protections are implemented; full P0 acceptance remains pending.
+
+### Explicit design choices
+
+- The earlier BigInt rational evaluator is retained instead of introducing a decimal dependency: inputs and source values are decimal strings, calculations in memory are exact rational numbers, and formatting/rounding is presentation-only. Raw BigInt is **never serialized** into a backup. Source basis and user-provided conditions are persisted; derived totals can be regenerated. This is an implementation variation on the planned decimal.js/big.js candidate, not a change in rounding rules.
+- Journal DB schema v1: meals, items, nutrientValues, drinks, targets, analyses, processedOps, tombstones, dayReviews, settings. Items have ordered positions and namespaced IDs. The remaining AI/media/profile/memory stores are introduced with versioned migrations when those features arrive.
+- Target versions retain history and the effective date. Same-date revisions are ordered by monotonic creation timestamp; no auto target adjustment. The versioned EER formula engine and eligibility guard are tested with synthetic data; target UI is manual only.
+- Check-only analysis has its own store and no journal contribution. Converting an analysis creates one meal atomically; subsequent conversion attempts reuse that meal, never duplicate it. Revision/correction guards apply on journal updates and deletion. Separate consultations remain available after a linked consumption is deleted; they are not consumption.
+- Unknown source values, unknown portions, estimates and partial totals are distinct. Source is manually entered; there is no verified reference catalog or inference yet. Only selected source values are averaged/aggregated from exact snapshots (no model-created numbers).
+- Encrypted backup uses PBKDF2-HMAC-SHA256 600,000 iterations, AES-256-GCM with random 16-byte salt/12-byte IV and authenticated header. It includes current journal, standalone drinks, target versions, check analyses, preferences, reviews and deletion markers, no media or transient operation receipts. Linked drinks are reconstructed from meals. Validate in staging before one replacement transaction. The backup format is versioned separately from the future companion transport. Loss of password means no recovery.
+- PWA build plugin creates versioned precache from static output; no user data cached by service worker. Cached same-origin allowlisted assets ignore HTTP Vary to support offline cross-origin-mode module requests. No immediate service-worker takeover of older clients.
+- The UI follows Phase 03.4 palette, DM Sans, segmented kcal ring, macro lines, hydration/sugar card, Coach card, journal and bottom navigation. No photo placeholder falsely represented as real food recognition.
+
+## PRD traceability
+
+| Group | Current implementation / remaining |
+|---|---|
+| PRO, NUT | optional profile/name, manual dated targets, EER math tested; full eligibility intake and target review UI pending |
+| FLOW, LOG, INT | explicit log/check modes, transactional idempotency, revision, correction/delete, date/category; general conversational intent and clarification pending |
+| CAL, LBL, SRC | exact multi-component manual basis, provenance, label serving helper, unknown and partial; OCR/reference pack/automatic source resolution next |
+| DAY, TRD, HYD, SUG, MIC | day summary, basic history and review, water/other classification, added sugar only, available secondary nutrients; trends and full reference micro targets pending |
+| COA, MEM, REM | rule-based local summary only; LLM/structured memory/reminders follow |
+| OFF, PRI, BAK | offline static shell, local DB, encrypted backup/restore, storage status; physical device QA, app-level lock, migration drill and deployment pending |
+| VIS, QA, EXT | image/label recognition and benchmarks, laptop companion, voice/WhatsApp later |
+
+## Testing
+
+Use `npm test`, `npm run build`, `npm run test:e2e` after installing browser binaries (see README). Test coverage is a checkpoint, not a claim of full PRD test matrix. All test data are synthetic only.
+
+- Node 24.24; 31 passing unit and fake-IndexedDB integration tests, including exact math, missing vs zero, T14/T25/T26/T30/T32/T33/T34/T35/T37/T39, date, conversion, concurrency/idempotency, stale revision, target history, linked drink, deletion, encrypted backup authentication and atomic restoration.
+- Production React/Vite/TypeScript build succeeds.
+- Chromium browser tests cover actual IndexedDB through form actions, reload, check-to-log, correction/deletion, target/water/theme, responsive 360/390/768/1366, offline reload/save, backup UI. Browser installed in QA environment via temporary headless executable; no runtime dependence on that browser package.
+- Need actual Infinix Note 30 and Lenovo hardware measurements, installed PWA on device, accessibility review, real food/OCR/model accuracy, crypto interoperability (future companion), security review, performance benchmark at 1,000 records and complete PRD T01–T64 before release.
+
+## Next Phase 05B
+
+Rights-verified nutrition reference pack, actual label OCR browser worker, photo capture/grouping and temporary media TTL, food candidates with provenance. No paid API fallback or personal data upload. Separate AI pipeline implementation from transaction boundary; all outputs remain proposals.
