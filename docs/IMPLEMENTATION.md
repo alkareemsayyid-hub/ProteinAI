@@ -41,3 +41,7 @@ Use `npm test`, `npm run build`, `npm run test:e2e` after installing browser bin
 ## Next Phase 05B
 
 Rights-verified nutrition reference pack, actual label OCR browser worker, photo capture/grouping and temporary media TTL, food candidates with provenance. No paid API fallback or personal data upload. Separate AI pipeline implementation from transaction boundary; all outputs remain proposals.
+
+## Phase 05B.1 checkpoint
+
+See [Nutrition database & local label OCR](PHASE-05B.1.md). This supersedes the Phase 05A notes that reference catalog/OCR/media are pending. Source-backed catalog, local OCR and temporary photo lifecycle are implemented; no food-image recognition or AI nutrient invention. Further Phase 05B work includes local companion and validated vision/portion/ingredient inference.

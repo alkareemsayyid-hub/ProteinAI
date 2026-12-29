@@ -1,7 +1,8 @@
 import { decimal, nonnegative, add, mul, div, cmp, ZERO, type Rational } from "./decimal.ts";
 export const NUTRIENTS = {
   energy:"kcal",protein:"g",carbs:"g",fat:"g",addedSugar:"g",totalSugar:"g",
-  fiber:"g",saturatedFat:"g",sodium:"mg",cholesterol:"mg"
+  fiber:"g",saturatedFat:"g",sodium:"mg",cholesterol:"mg",
+  calcium:"mg",iron:"mg",potassium:"mg",magnesium:"mg",zinc:"mg",phosphorus:"mg",vitaminA:"µg",vitaminC:"mg",vitaminD:"µg",vitaminB12:"µg",folate:"µg",thiamin:"mg",riboflavin:"mg",niacin:"mg",vitaminB6:"mg",vitaminE:"mg",vitaminK:"µg"
 } as const;
 export type Nutrient=keyof typeof NUTRIENTS;
 export type Evidence="label"|"reference"|"estimated"|"unknown";

@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, Plus, Trash2, Check, Droplet } from "lucide-react";
 import { CODES, nutrientNames, TARGET_KEYS, type ItemInput, type MealInput, type DrinkInput, type TargetInput, type TargetKey } from "../../../../packages/domain/src/journal.ts";
+import { searchCatalog, catalogItem } from "../../../../packages/domain/src/catalog.ts";
 import { NUTRIENTS, servingPortion, drinkVolume } from "../../../../packages/domain/src/nutrition.ts";
 import { format } from "../../../../packages/domain/src/decimal.ts";
 import { jakartaDateTime } from "../../../../packages/domain/src/time.ts";
@@ -25,10 +26,11 @@ function VolumeHelper({apply}:{apply:(ml:string)=>void}){
   const [capacity,setCapacity]=useState(""),[fraction,setFraction]=useState("1"),[error,setError]=useState("");
   return <details><summary>Hitung dari kapasitas gelas / tumbler</summary><div className="field-grid"><Field label="Kapasitas (ml)"><input inputMode="decimal" value={capacity} onChange={e=>setCapacity(e.target.value)} placeholder="800"/></Field><Field label="Fraksi diminum (0–1)"><input inputMode="decimal" value={fraction} onChange={e=>setFraction(e.target.value)} placeholder="0,75"/></Field></div><button type="button" className="secondary" onClick={()=>{try{const v=drinkVolume(capacity,fraction);apply(format(v,6));setError("");}catch(e){setError(errorText(e));}}}>Gunakan volume</button>{error&&<p className="error" role="alert">{error}</p>}</details>;
 }
+function CatalogPicker({choose}:{choose:(item:ReturnType<typeof catalogItem>)=>void}){const [query,setQuery]=useState("");const matches=searchCatalog(query);return <details><summary>Cari bahan di database gizi</summary><Field label="Cari bahan"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nasi, telur, tempe…"/></Field><p className="muted">USDA FDC · perkiraan komposisi per 100 g; pilih kondisi yang cocok.</p>{query.trim()&&!matches.length&&<p>Tidak ditemukan. Masukkan komponen manual.</p>}{matches.map(f=><button className="secondary catalog-result" type="button" key={f.id} onClick={()=>{choose(catalogItem(f,newId()));setQuery("");}}><strong>{f.name}</strong><small>{f.condition} · {f.values.energy} kkal/100 g</small></button>)}</details>;}
 export function FoodForm({initial,mode,onSave,onBack}:{initial:MealInput;mode:"log"|"check"|"edit"|"convert";onSave:(draft:MealInput,opId:string)=>Promise<void>;onBack:()=>void}){
   const [draft,setDraft]=useState<MealInput>(()=>structuredClone(initial));
   const update=<K extends keyof MealInput>(k:K,v:MealInput[K])=>setDraft(d=>({...d,[k]:v}));
-  const item=(index:number,patch:Partial<ItemInput>)=>setDraft(d=>({...d,items:d.items.map((x,i)=>i===index?{...x,...patch}:x)}));
+  const item=(index:number,patch:Partial<ItemInput>)=>setDraft(d=>({...d,items:d.items.map((x,i)=>i===index?{...x,...(x.origin&&Object.keys(patch).some(k=>k!=="amount")?{origin:undefined,source:"Koreksi manual · "+x.source.slice(0,320),evidence:"estimated" as const}:{}),...patch}:x)}));
   const {submit,busy,error}=useSubmit(op=>{
     const normalized={...draft,items:draft.items.map((i,n)=>({...i,name:i.name.trim()|| (draft.items.length===1?draft.name:"Komponen "+(n+1))}))};
     return onSave(normalized,op);
@@ -42,7 +44,7 @@ export function FoodForm({initial,mode,onSave,onBack}:{initial:MealInput;mode:"l
         <div className="section-heading"><h2>Komponen makanan</h2><button type="button" className="text-button" disabled={draft.items.length>=30} onClick={()=>update("items",[...draft.items,newItem()])}><Plus size={16}/> Tambah</button></div>
         {draft.items.map((i,n)=><section className="card form-card" key={i.id}>
           <div className="section-heading"><h3>Komponen {n+1}</h3>{draft.items.length>1&&<button type="button" className="icon-button small" aria-label={"Hapus komponen "+(n+1)} onClick={()=>update("items",draft.items.filter((_,j)=>j!==n))}><Trash2 size={18}/></button>}</div>
-          <Field label="Nama komponen"><input value={i.name} maxLength={120} onChange={e=>item(n,{name:e.target.value})} placeholder={draft.items.length===1?draft.name||"Nama bahan":"Contoh: nasi putih"}/></Field>
+          <CatalogPicker choose={f=>item(n,{...f,id:i.id})}/>{i.origin&&<p className="muted">{i.origin.kind==="catalog"?"Referensi katalog: "+i.origin.id:"Label ditinjau · OCR lokal"} · {i.origin.version}</p>}<Field label="Nama komponen"><input value={i.name} maxLength={120} onChange={e=>item(n,{name:e.target.value})} placeholder={draft.items.length===1?draft.name||"Nama bahan":"Contoh: nasi putih"}/></Field>
           <Field label="Basis nutrisi"><select value={i.unit} onChange={e=>{const unit=e.target.value as ItemInput["unit"];item(n,{unit,basisAmount:unit==="g"||unit==="ml"?"100":"1",amount:""});}}><option value="serving">Per sajian</option><option value="package">Per kemasan</option><option value="g">Per berat (g)</option><option value="ml">Per volume (ml)</option></select></Field>
           <div className="field-grid"><Field label={"Basis acuan ("+i.unit+")"}><input required inputMode="decimal" value={i.basisAmount} onChange={e=>item(n,{basisAmount:e.target.value})}/></Field><Field label={"Dimakan ("+i.unit+")"}><input inputMode="decimal" value={i.amount} onChange={e=>item(n,{amount:e.target.value})} placeholder="Belum tahu"/></Field></div>
           {i.unit==="serving"&&<ServingHelper apply={amount=>item(n,{amount})}/>}<div className="field-grid"><Field label="Asal nilai"><select value={i.evidence} onChange={e=>item(n,{evidence:e.target.value as ItemInput["evidence"]})}><option value="estimated">Estimasi manual</option><option value="label">Label gizi</option><option value="reference">Referensi / resep</option></select></Field><Field label="Kondisi"><input required maxLength={150} value={i.condition} onChange={e=>item(n,{condition:e.target.value})}/></Field></div>
