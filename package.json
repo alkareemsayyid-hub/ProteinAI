@@ -1,0 +1,13 @@
+{
+  "name": "protein-ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "workspaces": ["apps/web", "packages/domain"],
+  "scripts": {
+    "test": "node --test packages/domain/tests/*.test.ts",
+    "dev": "npm run dev --workspace @protein-ai/web",
+    "build": "npm run build --workspace @protein-ai/web"
+  }
+}

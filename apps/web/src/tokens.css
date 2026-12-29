@@ -1,0 +1,11 @@
+:root{
+  color-scheme:light; --brand:#D41430; --active:#CF1830; --canvas:#F5F5F6; --surface:#fff; --text:#19191D; --muted:#5e6068; --line:#e6e6ea; --coach:#FFEAED; --protein:#D41430; --carbs:#8254cc; --fat:#ba7800; --water:#216cba;
+  font-family:"DM Sans",system-ui,sans-serif; background:var(--canvas); color:var(--text);
+}
+@media(prefers-color-scheme:dark){
+  :root{color-scheme:dark;--brand:#FF686F;--active:#FF686F;--canvas:#141518;--surface:#202226;--text:#f7f7f8;--muted:#b7b7c1;--line:#383a40;--coach:#392329;--protein:#FF686F;--carbs:#b593fa;--fat:#e8ad41;--water:#70b5ff}
+}
+*{box-sizing:border-box}
+body{margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--water);outline-offset:3px}
