@@ -33,10 +33,10 @@ Edit `config.local` with local paths and verified hashes, retaining model ID/rev
 ```powershell
 .\.venv\Scripts\python.exe -m protein_companion doctor
 .\.venv\Scripts\python.exe -m protein_companion doctor --inference
-.\.venv\Scripts\python.exe -m protein_companion process "C:\path\to\job.proteinjob"
+.\.venv\Scripts\python.exe -m protein_companion process "C:\path\to\job.proteinjob" --experimental
 ```
 
-The last command prompts for the passphrase (do not pass it on the command line). It writes a sibling .proteinresult, refusing overwrite; model failure can produce an encrypted failed-result packet, never made-up numbers. Move encrypted files through local USB/private local file transfer yourself. Import result into the original browser. Delete external copies afterwards. Passwords cannot be recovered; laptop and unlocked phone may still expose data to OS malware or other local users. Laptop is only needed during inference. No cloud fallback, paid API or public HTTP service.
+The --experimental flag is mandatory to invoke an unqualified model. Without it, the runner produces an encrypted failed result explaining the quality gate; manual journal/OCR stays available. The last command prompts for the passphrase (do not pass it on the command line). It writes a sibling .proteinresult, refusing overwrite; model failure can produce an encrypted failed-result packet, never made-up numbers. Move encrypted files through local USB/private local file transfer yourself. Import result into the original browser. Delete external copies afterwards. Passwords cannot be recovered; laptop and unlocked phone may still expose data to OS malware or other local users. Laptop is only needed during inference. No cloud fallback, paid API or public HTTP service.
 
 ## Quality gate and tests
 
@@ -50,6 +50,24 @@ python -m unittest discover -s tests -v
 python -m protein_companion benchmark fixtures/text-cases.json --output benchmark.local
 ```
 
-Benchmark fixture holds 30 synthetic informal Indonesian intent/candidate cases (explicit consumption, future/consultation, corrections, another person's food, ambiguity). Report logs only case index, validation, intent accuracy, candidate exact-match, and latency; no user inputs. Benchmark must pass relevant PRD thresholds on Lenovo/Infinix before any automatic functionality. Technical valid JSON is **not** semantic accuracy. The initial real Qwen CPU smoke test produced valid structured output but misclassified an explicit consumption intention as none. Do not present this model as accurate or enable automatic logging. Full benchmark completion, prompt/model tuning, validated food images, physical Lenovo CPU/RAM and Infinix device performance remain release blockers. Current UI and manual journal stay available with laptop off.
+Benchmark fixture holds 30 synthetic informal Indonesian intent/candidate cases (explicit consumption, future/consultation, corrections, another person's food, ambiguity). Report logs only case index, validation, intent accuracy, candidate exact-match, and latency; no user inputs. Benchmark must pass relevant PRD thresholds on Lenovo/Infinix before any automatic functionality. Technical valid JSON is **not** semantic accuracy. The initial real Qwen CPU smoke test produced valid structured output but misclassified an explicit consumption intention as none. Do not present this model as accurate or enable automatic logging. The 30-case exploratory text benchmark has completed (see below). Prompt/model tuning, held-out food-image and nutrition-error tests, physical Lenovo CPU/RAM and Infinix device performance remain release blockers. Current UI and manual journal stay available with laptop off.
 
 Interop vector is synthetic (fixed salt and IV only for a known fixture; runtime always random). Tests cover Auth/tag tamper, wrong kind/password, JCS digest, expiry, owner/nonce/revision, replay, no journal changes, candidate allowlist, clarification budget, restore, and browser-Python encrypted file roundtrip. The E2E helper is explicitly synthetic; separate doctor/benchmark invoke actual model and runtime.
+
+### Measured benchmark — 30 December 2026
+
+[Sanitized machine-readable results](benchmarks/phase-05b2-qwen3-0.6b-text.json). Official model Q8_0, llama.cpp b13810, Linux development VM, 6 CPU threads, 4096 context. No user data. This is text-only synthetic testing, not the Phase 04 30-image/held-out nutrient-quality gate.
+
+| Metric | Result |
+|---|---:|
+| Valid structured responses | 30/30 (100%) |
+| Correct intent | 4/30 (13.3%) |
+| Exact candidate set | 5/30 (16.7%) |
+| Both correct | 4/30 (13.3%) |
+| Per-job p50 | 15.092 s |
+| Per-job p95 (nearest rank) | 49.594 s |
+| Maximum | 62.283 s |
+
+**FAIL semantic gate.** Qwen3-0.6B Q8_0 with this prompt is not selected for automatic functionality. Explicit --experimental opt-in required for actual text inference. No energy or protein accuracy claim, no automated logging, no cloud fallback. Compare improved prompt and a larger locally feasible model on equivalent synthetic and held-out cases before selecting production model. No peak RAM measurement and no real user-device latency guarantee.
+
+Final application checks: 47/47 Node unit/integration; 7/7 Python tests; 8/8 browser E2E; production build passed.

@@ -1,4 +1,4 @@
-import argparse, getpass, json, os, platform, statistics, sys, time, uuid
+import argparse, getpass, json, math, os, platform, statistics, sys, time, uuid
 from pathlib import Path
 from .adapter import LocalServer, ModelUnavailable, load_config, failed, PROMPT_VERSION
 from .protocol import (canonical, digest, encrypt, identity, now_ms, read_encrypted, stamp, validate_job,
@@ -17,7 +17,9 @@ def process(args):
     output=Path(args.output) if args.output else Path(args.input).with_suffix(".proteinresult")
     if output.exists(): raise ValueError("OUTPUT_EXISTS")
     start=time.monotonic();cfg=None
-    if job["payload"]["kind"]!="interpret_text":
+    if not getattr(args,"experimental",False):
+        proposal=failed("Model belum lolos validasi akurasi. Gunakan jurnal/OCR atau jalankan --experimental hanya untuk pengujian manual.")
+    elif job["payload"]["kind"]!="interpret_text":
         proposal=failed("Jenis pekerjaan belum didukung. Gunakan OCR atau masukan manual.")
     else:
         try:
@@ -80,7 +82,8 @@ def benchmark(args):
             rows.append(row);print(f"Case {i+1}/{len(cases)}: valid={valid}, intent={row['intentCorrect']}, refs={row['candidateExact']}, ms={row['durationMs']}",flush=True)
     report={"modelId":c["modelId"],"modelRevision":c["modelRevision"],"runtime":"llama.cpp CPU","promptVersion":PROMPT_VERSION,
       "cases":len(rows),"valid":sum(r["valid"] for r in rows),"intentCorrect":sum(r["intentCorrect"] for r in rows),"candidateExact":sum(r["candidateExact"] for r in rows),
-      "medianMs":round(statistics.median(r["durationMs"] for r in rows)),"maxMs":max(r["durationMs"] for r in rows),"rows":rows}
+      "jointCorrect":sum(r["intentCorrect"] and r["candidateExact"] for r in rows),"medianMs":round(statistics.median(r["durationMs"] for r in rows)),
+      "p95Ms":sorted(r["durationMs"] for r in rows)[math.ceil(.95*len(rows))-1],"maxMs":max(r["durationMs"] for r in rows),"rows":rows}
     print(json.dumps(report,ensure_ascii=False,indent=2))
     if args.output:
         write_encrypted(args.output,json.dumps(report,ensure_ascii=False,indent=2)) # sanitized metrics, not ciphertext or private content
@@ -89,7 +92,7 @@ def main():
     p=argparse.ArgumentParser(description="Protein AI local companion (no cloud)");p.add_argument("--config",default="config.local",help="Local trusted model and executable manifest")
     sub=p.add_subparsers(dest="command",required=True)
     a=sub.add_parser("doctor");a.add_argument("--inference",action="store_true")
-    a=sub.add_parser("process");a.add_argument("input");a.add_argument("--output")
+    a=sub.add_parser("process");a.add_argument("input");a.add_argument("--output");a.add_argument("--experimental",action="store_true",help="Explicit opt-in to unqualified model; proposals only")
     a=sub.add_parser("benchmark");a.add_argument("fixtures");a.add_argument("--limit",type=int,default=30,choices=range(1,1001));a.add_argument("--output")
     args=p.parse_args()
     try: {"doctor":doctor,"process":process,"benchmark":benchmark}[args.command](args)

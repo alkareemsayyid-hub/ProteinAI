@@ -42,8 +42,11 @@ class ProtocolTests(unittest.TestCase):
         case=json.loads((ROOT/"companion/fixtures/text-cases.json").read_text())[0];j=case_job(case);pw=V["password"]
         with tempfile.TemporaryDirectory() as d:
             src=Path(d)/"test.proteinjob";dst=Path(d)/"test.proteinresult";src.write_text(encrypt(j,pw,"job"))
-            args=Namespace(input=str(src),output=str(dst),config=str(Path(d)/"missing.local"))
+            args=Namespace(input=str(src),output=str(dst),config=str(Path(d)/"missing.local"),experimental=True)
             with patch("getpass.getpass",return_value=pw):process(args)
             r=decrypt(dst.read_text(),pw,"result");shape("result",r);self.assertEqual(r["proposal"]["status"],"failed");self.assertEqual(r["inputDigest"],j["inputDigest"])
             with patch("getpass.getpass",return_value=pw),self.assertRaisesRegex(ValueError,"OUTPUT_EXISTS"):process(args)
+            gate=Namespace(input=str(src),output=str(Path(d)/"gate.proteinresult"),config=str(Path(d)/"missing.local"),experimental=False)
+            with patch("getpass.getpass",return_value=pw):process(gate)
+            gated=decrypt(Path(gate.output).read_text(),pw,"result");self.assertIn("belum lolos",gated["proposal"]["unknownReason"])
 if __name__=="__main__":unittest.main()
