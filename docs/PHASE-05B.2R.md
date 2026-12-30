@@ -39,3 +39,13 @@ V2 0.6B: median 6.799 s; p95 nearest-rank (n=10) 29.001 s; peak server RSS 1,228
 The Qwen3-1.7B Q8_0 candidate (Apache-2.0, official [Qwen repository](https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/tree/90862c4b9d2787eaed51d12237eafdfe7c5f6077)) is 1,834,426,016 bytes, SHA-256 `061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a`. It is not a required dependency, is not bundled or downloaded automatically, and must pass evaluation before recommendation. 1.7B comparison and challenge results are separate from the first measured 0.6B comparison.
 
 No nutrition estimate, image recognition or device latency is validated by these text tests.
+
+### Independent synthetic challenge — Qwen3-0.6B v2
+
+10/10 valid structure, 2/10 correct intent, 4/10 exact candidate sets, 1/10 joint correct; seven extra and three missing references, no false-consume classifications in this sample. Median 20.226 s, p95 33.588 s, Linux server peak RSS 1,226,776,576 bytes. The 0.6B model fails both sets. [Report](benchmarks/phase-05b2r-qwen3-0.6b-challenge.json).
+
+## Application regression
+
+48/48 Node unit/integration tests (including local lexical matching and catalog provenance), 9/9 Python protocol/adapter tests, 8/8 Chromium end-to-end tests (including actual offline OCR and encrypted browser/Python synthetic interop), production TypeScript/Vite build passed. No tests use real user data. Real phone/laptop validation remains pending.
+
+Final responsive follow-up: rebuilt the production app and reran companion browser test at 360 px with no horizontal overflow. The lexical suggestion is selected explicitly offline, packet ciphertext does not contain source text, synthetic result leaves the journal unchanged. 1/1 targeted E2E rerun passed.
