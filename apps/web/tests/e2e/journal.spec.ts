@@ -33,8 +33,8 @@ test("check is not an entry; convert once with actual portion; unknown added sug
 });
 test("target, water, dark mode, offline shell and persisted journal",async({page,context})=>{
   await today(page);await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
-  await page.getByRole("button",{name:"Buka profil"}).click();await page.getByRole("button",{name:"Atur",exact:true}).click();
-  await page.getByLabel("Energi (kkal)").fill("2500");await page.getByLabel("Protein (g)").fill("130");await page.getByLabel("Batas gula tambahan (g)").fill("0");await page.getByLabel("Target minum (ml)").fill("2000");await page.getByRole("button",{name:"Terapkan target"}).click();await expect(page.getByRole("heading",{name:"Profil dan target"})).toBeVisible();
+  await page.getByRole("button",{name:"Buka profil"}).click();await page.getByRole("button",{name:"Atur target nutrisi",exact:true}).click();
+  await page.getByLabel("Energi (kkal)").fill("2500");await page.getByLabel("Protein (g)").fill("130");await page.getByLabel("Batas gula tambahan (g)").fill("0");await page.getByLabel("Target minum (ml)").fill("2000");await page.getByRole("button",{name:"Terapkan target"}).click();await expect(page.getByRole("heading",{name:"Profil"})).toBeVisible();
   await page.getByLabel("Tema").selectOption("dark");await expect(page.locator("html")).toHaveAttribute("data-theme","dark");
   await page.reload();await page.getByRole("button",{name:/Air putih/}).click();await page.getByRole("button",{name:"500 ml",exact:true}).click();await page.getByRole("button",{name:"Simpan minuman"}).click();
   await expect(page.getByText("500 ml",{exact:true}).last()).toBeVisible();await page.reload();
@@ -68,7 +68,7 @@ test("Coach reads today's journal offline and forgets the conversation",async({p
   await context.setOffline(true);
   const click=(name:string)=>page.getByRole("button",{name,exact:true}).click();
   await click("Coach Sein");
-  const answer=page.locator("article").first();
+  const answer=page.locator("article").last();
   await click("Protein");
   await expect(answer).toContainText("tercatat 12 g");
   await click("Kenapa?");
@@ -95,24 +95,27 @@ test("Coach memory requires consent, only suggests new volumes and forgets offli
   await context.setOffline(true);
   const click=(name:string)=>page.getByRole("button",{name,exact:true}).click();
   const ask=async(q:string)=>{await page.getByLabel("Tanya Coach Sein").fill(q);await click("Tanya");};
-  const memory=()=>page.getByText("Memori Coach Sein",{exact:true}).click();
+  const memory=()=>click("Memori Coach Sein");
   const water=()=>page.getByRole("button",{name:/Air putih/}).click();
   await water();await click("500 ml");await click("Simpan minuman");await expect(page.getByRole("heading",{name:"Detail hari"})).toBeVisible();await page.reload();
   await click("Coach Sein");
   await ask("Hari ini nasi setengah");
-  await expect(page.locator("article").first()).toContainText("Koreksi");
+  await expect(page.locator("article").last()).toContainText("Koreksi");
   await ask("Mulai sekarang tumbler gw 800 ml");
   await click("Batal");
+  await memory();
   await expect(page.getByText(/Tumbler · belum diatur/)).toBeVisible();
+  await click("Kembali");
   await ask("Mulai sekarang tumbler gw 800 ml");
   await click("Ingat tumbler 800 ml");
-  await expect(page.getByText(/Tumbler · 800 ml/)).toBeVisible();
   await memory();
+  await expect(page.getByText(/Tumbler · 800 ml/)).toBeVisible();
   await page.getByLabel("Nama panggilan").fill("Uji");
   await click("Simpan nama");
-  await expect(page.getByText(/Hai, Uji/)).toBeVisible();
   await page.getByLabel("Selalu jelaskan").click();
   await expect(page.getByText(/Dengan penjelasan/)).toBeVisible();
+  await click("Kembali");
+  await expect(page.getByText(/Hai, Uji/)).toBeVisible();
   await page.reload();
   await water();
   await expect(page.getByLabel(/Volume yang benar/)).toHaveValue("");
@@ -120,18 +123,18 @@ test("Coach memory requires consent, only suggests new volumes and forgets offli
   await click("Simpan minuman");await expect(page.getByRole("heading",{name:"Detail hari"})).toBeVisible();await page.reload();
   await click("Coach Sein");
   await click("Air");
-  await expect(page.locator("article").first()).toContainText("2 catatan");
+  await expect(page.locator("article").last()).toContainText("2 catatan");
   await memory();
   await page.getByLabel("Kapasitas tumbler").fill("600");
   await click("Simpan kapasitas");
   await expect(page.getByText(/Tumbler · 600 ml/)).toBeVisible();
-  await memory();await click("Lupakan tumbler");
+  await click("Lupakan tumbler");
   await expect(page.getByText(/Tumbler · belum diatur/)).toBeVisible();
   await page.reload();await click("Coach Sein");
   await ask("Tumbler gw berapa?");
-  await expect(page.locator("article").first()).toContainText("Berapa kapasitas");
+  await expect(page.locator("article").last()).toContainText("Berapa kapasitas");
   await click("Air");
-  await expect(page.locator("article").first()).toContainText("1.300 ml");
+  await expect(page.locator("article").last()).toContainText("1.300 ml");
   await click("Hari Ini");await water();
   await expect(page.getByText(/Tumbler penuh/)).toHaveCount(0);
 });
@@ -146,10 +149,11 @@ test("active reminders and daily evaluation at 360px",async({page,context})=>{
   const card=page.getByRole("region",{name:"Pengingat Coach"});
   const schedule=async(kind:string)=>{
     await click("Buka profil");
+    await page.getByRole("button",{name:/Pengingat harian/}).click();
     await page.getByLabel("Jenis pengingat").selectOption(kind);
     await click("Simpan pengingat");
     await expect(page.getByText("Jadwal tersimpan.")).toBeVisible();
-    await click("Kembali");
+    await click("Kembali");await click("Kembali");
   };
   await expect(card).toHaveCount(0);
   await schedule("review");
@@ -161,7 +165,7 @@ test("active reminders and daily evaluation at 360px",async({page,context})=>{
   await expect(card).toBeVisible();
   await click("Lewati hari ini");
   await expect(card).toHaveCount(0);
-  await click("Buka profil");await click("Atur");
+  await click("Buka profil");await click("Atur target nutrisi");
   await page.getByLabel("Target minum (ml)").fill("500");
   await page.getByLabel("Energi (kkal)").fill("40");
   await click("Terapkan target");await click("Kembali");
@@ -176,7 +180,8 @@ test("active reminders and daily evaluation at 360px",async({page,context})=>{
   await page.reload();
   await page.locator("summary").filter({hasText:"Evaluasi harian"}).click();
   await expect(page.getByText("+200 kkal dari target.")).toBeVisible();
-  await expect(page.getByText("500 ml · Target 500 ml · Target tercapai")).toBeVisible();
+  const waterRow=page.locator(".review-row").filter({hasText:"Air putih"});
+  await expect(waterRow).toContainText("500 ml");await expect(waterRow).toContainText("Target 500 ml");await expect(waterRow).toContainText("Target tercapai");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
@@ -192,17 +197,52 @@ test("weekly panel and Coach share offline coverage and review changes",async({p
   await click("Riwayat");
   const panel=page.getByRole("region",{name:"Ringkasan mingguan"});
   await expect(panel).toContainText("Belum ada rata-rata");
+  await panel.getByText("Rincian 4 minggu").click();
   await panel.getByRole("button",{name:/Perlu tinjauan/}).last().click();
   await page.getByLabel("Kelengkapan hari").selectOption("complete");
   await expect(page.getByLabel("Kelengkapan hari")).toHaveValue("complete");
   await click("Kembali");
   await expect(panel).toContainText("12 g/hari · 1 dari 7 hari");
   await page.getByLabel("Indikator tren").selectOption("addedSugar");
-  await expect(panel).toContainText("Data kurang");
+  await panel.getByText("Rincian 4 minggu").click();
+  await expect(panel.getByText("Data kurang").first()).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await click("Coach Sein");await click("Tren protein");
-  const answer=page.locator("article").first();
+  const answer=page.locator("article").last();
   await expect(answer).toContainText("12 g/hari · 1 dari 7 hari");
   await click("Kenapa?");
   await expect(answer).toContainText("Hari kosong");
+});
+
+
+test("refined navigation, profile, disclosure and chat layout",async({page})=>{
+  for(const width of [320,360,390,768,1366]){
+    await page.setViewportSize({width,height:800});
+    await today(page);
+    const nav=page.getByRole("navigation",{name:"Navigasi utama"});
+    const buttons=nav.getByRole("button");
+    await expect(buttons).toHaveCount(5);
+    await expect(buttons.nth(2)).toHaveAccessibleName("Tambah");
+    await expect(buttons.nth(4)).toHaveAccessibleName("Buka profil");
+    const plus=await buttons.nth(2).boundingBox(),bar=await nav.boundingBox();
+    expect(Math.abs(plus!.x+plus!.width/2-(bar!.x+bar!.width/2))).toBeLessThan(1);
+    expect(plus!.y).toBeLessThan(bar!.y);
+    await expect(page.locator(".daily-review")).not.toHaveAttribute("open","");
+    await page.locator(".daily-review summary").click();
+    await expect(page.getByText("Target belum diatur.",{exact:false}).first()).toBeVisible();
+    await buttons.nth(4).click();
+    await expect(buttons.nth(4)).toHaveAttribute("aria-current","page");
+    await expect(page.getByRole("button",{name:/Memori Coach Sein/})).toBeVisible();
+    await buttons.nth(3).click();
+    await expect(buttons.nth(3)).toHaveAttribute("aria-current","page");
+    await page.getByRole("button",{name:"Protein",exact:true}).click();
+    await page.getByRole("button",{name:"Air",exact:true}).click();
+    await expect(page.locator("article").first()).toContainText("Protein");
+    await expect(page.locator("article").last()).toContainText("Air");
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.getByRole("button",{name:"Memori Coach Sein",exact:true}).click();
+    await expect(page.getByRole("heading",{name:"Memori Coach Sein"})).toBeVisible();
+    await page.getByRole("button",{name:"Kembali"}).click();
+    await expect(page.locator("article")).toHaveCount(0);
+  }
 });

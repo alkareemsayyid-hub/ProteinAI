@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { liveQuery } from "dexie";
-import { Home, History, MessageCircle, Plus, Droplet, Box, ChevronRight, AudioLines, Utensils, NotebookPen, ScanLine, Camera, UserRound, ShieldCheck, Search, Trash2, Pencil, CalendarDays, WifiOff, CloudOff, ChevronLeft, Settings2, Download } from "lucide-react";
+import { Home, History, MessageCircle, Plus, Droplet, Box, ChevronRight, AudioLines, Utensils, NotebookPen, ScanLine, Camera, UserRound, ShieldCheck, Search, Trash2, Pencil, CalendarDays, WifiOff, CloudOff, ChevronLeft, Settings2, Download, ChevronDown, Send, Bell, Target } from "lucide-react";
 import { weeklyInsights, weeklyDirection, type WeeklyMetric, scheduleParts, minutesAt, reminderDue, dayRange, CODES, MAIN_CODES, hydration, mealSummary, mealScenario, nutrientNames, progress, targetForDate, type AnalysisRecord, type DrinkRecord, type MealRecord, type MealInput, type ItemInput, type TargetInput, type Review } from "../../../packages/domain/src/journal.ts";
 import { decimal, format, sub, cmp, ZERO, type Rational } from "../../../packages/domain/src/decimal.ts";
 import { NUTRIENTS, type Nutrient, type Summary } from "../../../packages/domain/src/nutrition.ts";
@@ -19,7 +19,7 @@ import "@fontsource/dm-sans/latin-700.css";
 import "./tokens.css";
 import "./shell.css";
 
-type Route={name:"companion";ownerType?:"meal"|"analysis";ownerId?:string;kind?:"interpret_text"|"recognize_food"}|{name:"reviewVisual";ownerType:"meal"|"analysis";id:string;revision:number;items:ItemInput[]}|{name:"today"|"history"|"coach"|"add"|"profile"|"target"|"privacy"|"backup"}|{name:"day";date:string}|{name:"log"|"check"|"capture";date:string}|{name:"meal"|"analysis";id:string}|{name:"edit"|"editAnalysis"|"convert"|"editDrink";id:string;revision:number}|{name:"water"|"sugar";date:string};
+type Route={name:"companion";ownerType?:"meal"|"analysis";ownerId?:string;kind?:"interpret_text"|"recognize_food"}|{name:"reviewVisual";ownerType:"meal"|"analysis";id:string;revision:number;items:ItemInput[]}|{name:"today"|"history"|"coach"|"add"|"profile"|"coachMemory"|"reminders"|"target"|"privacy"|"backup"}|{name:"day";date:string}|{name:"log"|"check"|"capture";date:string}|{name:"meal"|"analysis";id:string}|{name:"edit"|"editAnalysis"|"convert"|"editDrink";id:string;revision:number}|{name:"water"|"sugar";date:string};
 const categoryNames={sarapan:"Sarapan",siang:"Makan siang",malam:"Makan malam",camilan:"Camilan",auto:"Otomatis"};
 const num=(n:Rational|null,places=1)=>n===null?"—":new Intl.NumberFormat("id-ID",{maximumFractionDigits:places}).format(Number(format(n,places)));
 const asNum=(s:string|undefined)=>s===undefined?"—":num(decimal(s),1);
@@ -34,7 +34,7 @@ function Metric({s,target,color,label}:{s:Summary;target:string|undefined;color:
   return <div className="macro"><span>{label}</span><div className="macro-number"><strong>{metric(s)}</strong><small>{target!==undefined?" / "+asNum(target)+" g":" g"}</small></div><div className="bar"><i style={{width:(p??0)+"%",background:color}}/></div>{s.state==="partial"&&<small className="muted">Subtotal</small>}</div>;
 }
 function MealList({meals,onSelect}:{meals:MealRecord[];onSelect:(id:string)=>void}){
-  return <section className="card meal-list">{meals.length===0?<div className="empty"><Utensils/><strong>Belum ada konsumsi tercatat</strong><p>Tambahkan makanan yang benar-benar lu makan.</p></div>:meals.slice().sort((a,b)=>b.time.localeCompare(a.time)||b.createdAt.localeCompare(a.createdAt)).map(m=>{
+  return <section className="card meal-list">{meals.length===0?<div className="empty"><Utensils/><strong>Belum ada konsumsi tercatat</strong></div>:meals.slice().sort((a,b)=>b.time.localeCompare(a.time)||b.createdAt.localeCompare(a.createdAt)).map(m=>{
     const s=mealSummary([m],"energy");return <button className="meal-row" key={m.id} onClick={()=>onSelect(m.id)}><span className="meal-icon">{m.drink?<Droplet size={21}/>:<Utensils size={21}/>}</span><span className="meal-label"><strong>{m.name}</strong><small>{m.time.replace(":",".")} · {categoryNames[m.category]}{s.state==="partial"?" · subtotal":""}</small></span><span className="meal-kcal">{metric(s,0)} <small>kkal</small></span><ChevronRight size={15}/></button>;
   })}</section>;
 }
@@ -81,13 +81,14 @@ function WeeklyPanel({data,today,onRoute}:{data:JournalData;today:string;onRoute
   const [index,setIndex]=useState(0);
   const weeks=weeklyInsights(data,today,code);
   const selected=weeks[index];
-  return <section className="card form-card" aria-label="Ringkasan mingguan">
+  return <section className="card form-card weekly-panel" aria-label="Ringkasan mingguan">
     <h2>Ringkasan mingguan</h2>
     <label className="field">Indikator tren<select value={code} onChange={e=>setCode(e.target.value as WeeklyMetric)}>
       {[...MAIN_CODES,"water" as const].map(k=><option key={k} value={k}>{weeklyLabel(k)}</option>)}
     </select></label>
-    <p className="muted">Empat periode 7 hari sampai hari ini (WIB). {code==="water"?"Hanya air putih, apa pun pengaturan target minum.":""}</p>
+    {code==="water"&&<p className="muted">Hanya air putih.</p>}
     <div aria-live="polite"><strong>{weekText(weeks[0],code)}</strong><p>{trendText(weeks)}</p></div>
+    <details className="weekly-details"><summary>Rincian 4 minggu <ChevronDown size={17}/></summary>
     {weeks.map((w,i)=><button key={w.end} className="detail-line button-line" aria-pressed={index===i}
       style={{display:"block",width:"100%",textAlign:"left",padding:"10px",borderLeft:index===i?"3px solid currentColor":"3px solid transparent"}}
       onClick={()=>setIndex(i)}>
@@ -101,6 +102,7 @@ function WeeklyPanel({data,today,onRoute}:{data:JournalData;today:string;onRoute
     {selected.days.map(d=><button className="detail-line button-line" key={d.date} onClick={()=>onRoute({name:"day",date:d.date})}>
       <span>{dateText(d.date,true)}</span><strong>{d.status==="included"?(d.approx?"≈ ":"")+num(d.value)+" "+weeklyUnit(code):d.status==="review"?"Perlu tinjauan":"Data kurang"}</strong>
     </button>)}
+    </details>
   </section>;
 }
 
@@ -163,9 +165,9 @@ function CoachMemory({data}:{data:JournalData}){
       setStatus(value?"Preferensi tersimpan.":"Preferensi dilupakan. Jurnal tetap utuh.");
     }catch(e){setStatus(errorText(e));}finally{setBusy(false);}
   }
-  return <details className="card form-card">
-    <summary>Memori Coach Sein</summary>
-    <p className="muted">Sumbernya input lu di Profil atau pilihan yang lu konfirmasi di sini. Preferensi tersimpan di perangkat dan ikut cadangan. Melupakan preferensi nggak mengubah jurnal atau file cadangan lama.</p>
+  return <section className="card form-card memory-settings">
+    <p className="muted">Preferensi lokal · ikut cadangan. Melupakan preferensi tidak mengubah jurnal atau cadangan lama.</p>
+    <p className="muted">Tumbler · {size?size+" ml":"belum diatur"} · {detailed?"Dengan penjelasan":"Ringkas"}</p>
     <fieldset disabled={busy}>
       {([["displayName","Nama panggilan",name],["tumblerMl","Kapasitas tumbler (ml)",size]] as const).map(([key,label,current])=>
         <form key={key+current} className="form-stack" onSubmit={e=>{
@@ -179,13 +181,15 @@ function CoachMemory({data}:{data:JournalData}){
         </form>)}
       <label className="check-line"><input type="checkbox" checked={detailed} onChange={e=>change("coachDetail",e.target.checked?"yes":"")}/> Selalu jelaskan cara hitung</label>
     </fieldset>
-    <p role="status">{status}</p>
-  </details>;
+    <p role="status" className="muted">{status}</p>
+  </section>;
 }
 
 function CoachChat({data,date}:{data:JournalData;date:string}){
   const [draft,setDraft]=useState("");
   const [turns,setTurns]=useState<Turn[]>([]);
+  const latest=useRef<HTMLElement|null>(null);
+  useEffect(()=>{if(turns.length)latest.current?.scrollIntoView({block:"nearest"});},[turns]);
   const size=preference(data,"tumblerMl"), name=preference(data,"displayName").trim();
   const [proposal,setProposal]=useState("");
   const [failure,setFailure]=useState("");
@@ -223,25 +227,25 @@ function CoachChat({data,date}:{data:JournalData;date:string}){
     setTurns([turn,...turns.slice(0,9)]);
     setDraft("");
   }
-  return <section className="card detail-nutrition" style={{overflowWrap:"anywhere"}}>
-    <h2>{name?"Hai, "+name+"! ":""}Tanya jurnal lu</h2>
-    <CoachMemory data={data}/>
-    <p className="muted">Tumbler · {size?size+" ml":"belum diatur"} · {preference(data,"coachDetail")?"Dengan penjelasan":"Ringkas"}</p>
-    <p className="muted">Sein Pro Ein · Jawaban otomatis dari jurnal lokal. Maksimal 10 tanya jawab terakhir, hilang saat lu keluar dari Coach. Mengubah kapasitas juga membersihkan chat. Chat nggak mengubah jurnal.</p>
-    <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
-      {["Protein","Kalori","Air","Gula tambahan","Tren protein","Kenapa?"].map(s=><button key={s} className="secondary" onClick={()=>ask(s)}>{s}</button>)}
-    </div>
-    <form onSubmit={e=>{e.preventDefault();ask(draft)}}>
-      <label>Tanya Coach Sein<input value={draft} maxLength={240} onChange={e=>setDraft(e.target.value)} placeholder="Berapa protein gw hari ini?"/></label>
-      <button className="primary" disabled={!draft.trim()}>Tanya</button>
-    </form>
-    {proposal&&<div className="form-stack">
+  return <section className="chat-panel" aria-label="Percakapan Coach">
+    <div className="chat-intro"><span className="coach-icon"><AudioLines size={22}/></span><div><strong>{name?"Hai, "+name+"!":"Hai, bro!"}</strong><p>Mau cek apa dari jurnal lu?</p></div></div>
+    <details className="chat-info"><summary>Tentang chat</summary><p className="muted">Sein Pro Ein · Jawaban otomatis dari jurnal lokal. Maksimal 10 tanya jawab terakhir; hilang saat keluar dari Coach atau kapasitas tumbler berubah. Chat tidak mengubah jurnal.</p></details>
+    <div className="chat-turns" aria-live="polite">{turns.slice().reverse().map((t,i)=><article ref={i===turns.length-1?latest:null} key={i}><div className="chat-question">{t.question}</div><div className="chat-answer"><span className="coach-icon"><AudioLines size={16}/></span><p>{t.answer}</p></div></article>)}</div>
+    {proposal&&<div className="card form-stack">
       <button disabled={busy} className="primary" onClick={confirmSize}>Ingat tumbler {proposal} ml</button>
       <button disabled={busy} className="secondary" onClick={()=>setProposal("")}>Batal</button>
       {failure&&<p role="alert">{failure}</p>}
     </div>}
-    <div aria-live="polite">{turns.map((t,i)=><article key={turns.length-i}><strong>Lu · {t.question}</strong><p>{t.answer}</p></article>)}</div>
-    {!!turns.length&&<button className="secondary" disabled={busy} onClick={()=>{setProposal("");setTurns([]);setDraft("")}}>Bersihkan chat</button>}
+    <div className="chat-composer">
+      <div className="chat-chips" aria-label="Pertanyaan cepat">
+        {["Protein","Kalori","Air","Gula tambahan","Tren protein","Kenapa?"].map(s=><button key={s} className="chip" onClick={()=>ask(s)}>{s}</button>)}
+      </div>
+      <form className="composer-form" onSubmit={e=>{e.preventDefault();ask(draft)}}>
+        <input aria-label="Tanya Coach Sein" value={draft} maxLength={240} onChange={e=>setDraft(e.target.value)} placeholder="Tanya Coach Sein…"/>
+        <button className="primary send-button" aria-label="Tanya" disabled={!draft.trim()}><Send size={19}/></button>
+      </form>
+      {!!turns.length&&<button className="text-button clear-chat" disabled={busy} onClick={()=>{setProposal("");setTurns([]);setDraft("")}}>Bersihkan chat</button>}
+    </div>
   </section>;
 }
 
@@ -261,7 +265,6 @@ function ReminderSettings({data}:{data:JournalData}){
       setMessage("Jadwal tersimpan.");
     }catch(err){setMessage(errorText(err));}
   }}>
-    <h2>Pengingat harian</h2>
     <p className="muted">Hanya di beranda saat aplikasi aktif. Berlaku 30 menit dari jadwal WIB. Jam tenang yang sama berarti tanpa jeda.</p>
     <label className="field">Jenis pengingat<select name="kind" defaultValue={kind}>
       <option value="off">Nonaktif</option><option value="review">Cek jurnal</option><option value="water">Cek target minum</option>
@@ -301,13 +304,14 @@ function Reminder({data,date,open}:{data:JournalData;date:string;open:(r:Route)=
   </section>;
 }
 
-function DailyReview({data,date}:{data:JournalData;date:string}){
+function DailyReview({data,date,today}:{data:JournalData;date:string;today:boolean}){
   const meals=data.meals.filter(m=>m.date===date),target=targetForDate(data.targets,date);
   const water=hydration(data.drinks.filter(d=>d.date===date),target?.hydrationBasis??"waterOnly");
   const goal=target?.values.waterMl;
-  return <details className="card form-card" style={{overflowWrap:"anywhere"}}>
-    <summary>Evaluasi harian · {dateText(date)}</summary>
-    <p className="muted">Dari {meals.length} catatan konsumsi. Cek gizi terpisah. Selisih hanya terhadap target hari ini dan nggak dibawa ke besok.</p>
+  return <details className="card disclosure daily-review">
+    <summary><span>Evaluasi harian</span><small>{meals.length} konsumsi</small><ChevronDown size={18}/></summary>
+    <div className="review-content">
+    <p className="muted">{!meals.length?"Jurnal makan masih kosong. ":""}{!target?"Target belum diatur. ":""}— = belum dicatat atau belum diketahui.{target?" Target ditampilkan jika diatur.":""}</p>
     {MAIN_CODES.map(code=>{
       const s=mealSummary(meals,code),range=dayRange(meals,code),limit=target?.values[code];
       const unit=code==="energy"?" kkal":" g",sugar=code==="addedSugar";
@@ -321,22 +325,24 @@ function DailyReview({data,date}:{data:JournalData;date:string}){
         else note=cmp(gap,ZERO)===0?(sugar?"Tepat di batas.":"Sesuai target."):
           (cmp(gap,ZERO)>0?"+":"")+num(gap)+unit+" dari "+(sugar?"batas.":"target.");
       }
-      return <div key={code}><strong>{nutrientNames[code]}</strong>
-        <p>{s.value?(s.state==="partial"?"Subtotal ":"")+(range?num(range.low)+"–"+num(range.high):metric(s))+unit:meals.length?"Belum diketahui":"Belum dicatat"}
-        {limit!==undefined?" · "+(sugar?"Batas ":"Target ")+asNum(limit)+unit:" · Tanpa target"}</p>
-        {note&&<p>{note}</p>}{pending.length>0&&<p className="muted">Belum lengkap · {pending.join(", ")}</p>}</div>;
+      return <div className="review-row" key={code}><span>{nutrientNames[code]}</span>
+        <div><strong>{s.value?(s.state==="partial"?"Subtotal ":"")+(range?num(range.low)+"–"+num(range.high):metric(s))+unit:"—"}</strong>
+        {limit!==undefined&&<small>{sugar?"Batas ":"Target "}{asNum(limit)}{unit}</small>}
+        {note&&<small>{note}</small>}{pending.length>0&&<small>Belum lengkap · {pending.join(", ")}</small>}</div></div>;
     })}
-    <strong>{target?.hydrationBasis==="allDrinkVolume"?"Semua minuman":"Air putih"}</strong>
-    <p>{water.value?(water.missing?"Subtotal ":"")+num(water.value)+" ml":water.missing?"Volume belum diketahui":"Belum dicatat"}
-    {goal!==undefined?" · Target "+asNum(goal)+" ml":" · Tanpa target"}
-    {water.missing?" · "+water.missing+" volume kosong":water.value&&goal&&cmp(water.value,decimal(goal))>=0?" · Target tercapai":""}</p>
-    <p><CoachText data={data} date={date}/></p>
+    <div className="review-row"><span>{target?.hydrationBasis==="allDrinkVolume"?"Semua minuman":"Air putih"}</span><div>
+    <strong>{water.value?(water.missing?"Subtotal ":"")+num(water.value)+" ml":"—"}</strong>
+    {goal!==undefined&&<small>Target {asNum(goal)} ml</small>}
+    {water.missing?<small>{water.missing} volume kosong</small>:water.value&&goal&&cmp(water.value,decimal(goal))>=0?<small>Target tercapai</small>:null}</div></div>
+    {!today&&meals.length>0&&<p className="muted"><CoachText data={data} date={date}/></p>}
+    <p className="muted">Cek gizi terpisah. Selisih target berlaku hari ini saja.</p>
+    </div>
   </details>;
 }
 
 function CoachText({data,date}:{data:JournalData;date:string}){
   const meals=data.meals.filter(m=>m.date===date),p=mealSummary(meals,"protein"),target=targetForDate(data.targets,date)?.values.protein;
-  if(!meals.length)return <>Belum ada catatan hari ini, bro. Catat yang benar-benar lu makan supaya gw bisa bantu evaluasi.</>;
+  if(!meals.length)return <>Belum ada catatan hari ini, bro. Yuk, mulai jurnal lu.</>;
   if(p.state==="unknown"||p.state==="partial")return <>Protein lu belum terhitung lengkap. Cek porsi atau sumber yang kosong dulu; gw nggak mau ngarang angka.</>;
   if(target===undefined)return <>Protein tercatat {metric(p)} g. Target belum ditetapkan, jadi gw belum bisa menilai kecukupannya.</>;
   const range=dayRange(meals,"protein");
@@ -355,7 +361,7 @@ function Day({data,date,today,onRoute}:{data:JournalData;date:string;today:boole
     <section className="card dashboard-card"><div className="energy-top"><div className="energy-copy"><span className="eyebrow">{energy.estimated?"Estimasi kalori":"Kalori tercatat"}</span><div className="energy-number">{metric(energy,0)} <small>kkal</small></div><p className="muted">{energyNote}</p>{energy.state==="partial"&&<span className="status">Subtotal</span>}</div><Ring percent={pct}/></div><div className="macro-grid"><Metric label="Protein" s={mealSummary(meals,"protein")} target={values.protein} color="var(--protein)"/><Metric label="Karbo" s={mealSummary(meals,"carbs")} target={values.carbs} color="var(--carbs)"/><Metric label="Lemak" s={mealSummary(meals,"fat")} target={values.fat} color="var(--fat)"/></div></section>
     <section className="card mini-grid"><button className="mini" onClick={()=>onRoute({name:"water",date})}><span><Droplet size={20} className="water-icon"/>{target?.hydrationBasis==="allDrinkVolume"?"Minuman":"Air putih"}</span><div><strong>{num(water.value,0)}</strong><small>{values.waterMl?" / "+asNum(values.waterMl)+" ml":" ml"}</small><Plus className="water-icon" size={22}/></div>{water.missing>0&&<small>Subtotal · volume belum diketahui</small>}</button><button className="mini" onClick={()=>onRoute({name:"sugar",date})}><span><Box size={19}/> Gula tambahan</span><div><strong>{metric(sugar)} g</strong><small>{sugar.state==="partial"?"subtotal":values.addedSugar!==undefined?"batas "+asNum(values.addedSugar)+" g":""}</small><ChevronRight size={18}/></div></button></section>
     {today&&<button className="coach-card" onClick={()=>onRoute({name:"coach"})}><span className="coach-icon"><AudioLines size={23}/></span><div><strong>Coach Sein</strong><p><CoachText data={data} date={date}/></p></div><ChevronRight size={20}/></button>}
-    <DailyReview data={data} date={date}/>
+    <DailyReview data={data} date={date} today={today}/>
     <div className="section-heading journal-heading"><h2>Jurnal makan</h2><button className="text-button" onClick={()=>onRoute(today?{name:"history"}:{name:"log",date})}>{today?"Lihat semua":"Tambah"}</button></div>
     <MealList meals={today?meals.slice().sort((a,b)=>b.time.localeCompare(a.time)).slice(0,4):meals} onSelect={id=>onRoute({name:"meal",id})}/>
     {!today&&<section className="card detail-nutrition"><h2>Minuman</h2>{drinks.length===0?<p className="muted">Belum ada minuman.</p>:drinks.map(d=><button className="detail-line button-line" key={d.id} onClick={()=>onRoute(d.mealId?{name:"meal",id:d.mealId}:{name:"editDrink",id:d.id,revision:d.revision})}><span>{d.name}<small>{d.time} · {d.kind==="water"?"Air putih":"Minuman lain"}</small></span><strong>{d.volumeMl===""?"—":asNum(d.volumeMl)} ml</strong><ChevronRight size={16}/></button>)}<button className="text-button" onClick={()=>onRoute({name:"water",date})}><Plus size={16}/> Catat minuman</button></section>}
@@ -385,7 +391,7 @@ function App(){
   if(loadError)return <div className="shell"><Logo/><section className="card"><h1>Database tidak dapat dibuka</h1><p role="alert">{loadError}</p><button className="primary" onClick={()=>location.reload()}>Coba lagi</button></section></div>;
   if(!data)return <div className="shell"><Logo/><p role="status">Membuka jurnal lokal…</p></div>;
   const name=data.settings.find(s=>s.key==="displayName")?.value??"";
-  const active=route.name==="day"||route.name==="history"?"history":route.name==="coach"?"coach":"today";
+  const active=route.name==="day"||route.name==="history"?"history":route.name==="coach"?"coach":route.name==="profile"?"profile":"today";
   const meal=route.name==="meal"||route.name==="edit"?data.meals.find(m=>m.id===route.id):undefined;
   const analysis=route.name==="analysis"||route.name==="editAnalysis"||route.name==="convert"?data.analyses.find(a=>a.id===route.id):undefined;
   const drink=route.name==="editDrink"?data.drinks.find(d=>d.id===route.id):undefined;
@@ -410,16 +416,29 @@ function App(){
     case "convert":body=analysis?<FoodForm key={analysis.id} initial={{...analysis.draft,date:today,time:jakartaDateTime(new Date()).localTime}} mode="convert" onBack={back} onSave={async(input,op)=>{const r=await convertAnalysis(analysis.id,route.revision,input,op);root({name:"meal",id:r.resultId});notify("Konsumsi tercatat.");}}/>:null;break;
     case "water":case "editDrink":body=route.name==="water"||drink?<><DrinkForm tumbler={route.name==="water"?preference(data,"tumblerMl"):undefined} key={route.name+(drink?.id??"")} initial={drink??{date:route.name==="water"?route.date:today,time:jakartaDateTime(new Date()).localTime,name:"Air putih",kind:"water",volumeMl:""}} onBack={back} onSave={async(input,op)=>{await saveDrink(input,op,drink&&route.name==="editDrink"?{id:drink.id,revision:route.revision}:undefined);root({name:"day",date:input.date});notify("Minuman tersimpan.");}}/>{drink&&<button className="danger-outline" onClick={async()=>{if(!confirm("Hapus catatan minuman ini?"))return;try{await deleteDrink(drink.id,drink.revision,newId());root({name:"day",date:drink.date});notify("Minuman dihapus.");}catch(e){notify(errorText(e));}}}>Hapus minuman</button>}</>:null;break;
     case "target":{const t=targetForDate(data.targets,today);const initial:TargetInput={effectiveDate:today,values:t?.values??{},hydrationBasis:t?.hydrationBasis??"waterOnly"};body=<TargetForm initial={initial} onBack={back} onSave={async(input,op)=>{await saveTarget(input,op);root({name:"profile"});notify("Target disimpan sejak "+input.effectiveDate+".");}}/>;break;}
-    case "profile":body=<><PageTitle onBack={back}>Profil dan target</PageTitle><section className="card form-card"><div className="profile-title"><UserRound/><strong>Profil pribadi</strong></div><label className="field"><span>Nama panggilan (opsional)</span><input key={name} defaultValue={name} placeholder="Nama lu" maxLength={80} onBlur={e=>setSetting("displayName",e.target.value).catch(err=>notify(errorText(err)))}/></label><label className="field"><span>Tema</span><select value={data.settings.find(s=>s.key==="theme")?.value??"system"} onChange={e=>setSetting("theme",e.target.value).catch(err=>notify(errorText(err)))}><option value="system">Sesuai perangkat</option><option value="light">Terang</option><option value="dark">Gelap</option></select></label></section><section className="card detail-nutrition"><div className="section-heading"><h2>Target saat ini</h2><button className="text-button" onClick={()=>nav({name:"target"})}>Atur</button></div>{Object.entries(targetNames).map(([k,label])=><div className="detail-line" key={k}><span>{label}</span><strong>{asNum(targetForDate(data.targets,today)?.values[k as keyof TargetInput["values"]])}</strong></div>)}</section><ReminderSettings data={data}/><section className="card action-list"><button onClick={()=>nav({name:"privacy"})}><ShieldCheck/><span><strong>Data dan privasi</strong><small>Database lokal</small></span><ChevronRight/></button></section></>;break;
+    case "profile":body=<><PageTitle onBack={back}>Profil</PageTitle>
+      <section className="card form-card profile-card"><div className="profile-title"><span className="avatar">{name?name[0].toUpperCase():<UserRound size={22}/>}</span><div><strong>{name||"Profil lu"}</strong><small>Perangkat ini</small></div></div>
+      <label className="field"><span>Nama panggilan (opsional)</span><input key={name} defaultValue={name} placeholder="Nama lu" maxLength={80} onBlur={e=>setSetting("displayName",e.target.value).catch(err=>notify(errorText(err)))}/></label>
+      <label className="field"><span>Tema</span><select value={preference(data,"theme")||"system"} onChange={e=>setSetting("theme",e.target.value).catch(err=>notify(errorText(err)))}><option value="system">Sesuai perangkat</option><option value="light">Terang</option><option value="dark">Gelap</option></select></label></section>
+      <section className="card action-list profile-menu">
+      <button aria-label="Atur target nutrisi" onClick={()=>nav({name:"target"})}><Target size={21}/><span><strong>Target nutrisi</strong><small>{targetForDate(data.targets,today)?"Target tersimpan":"Belum diatur"}</small></span><ChevronRight size={18}/></button>
+      <button onClick={()=>nav({name:"coachMemory"})}><AudioLines size={21}/><span><strong>Memori Coach Sein</strong><small>{preference(data,"tumblerMl")?preference(data,"tumblerMl")+" ml · ":""}{preference(data,"coachDetail")?"Dengan penjelasan":"Ringkas"}</small></span><ChevronRight size={18}/></button>
+      <button onClick={()=>nav({name:"reminders"})}><Bell size={21}/><span><strong>Pengingat harian</strong><small>{scheduleParts(preference(data,"reminder")||"off|19:00|22:00|06:00").kind==="off"?"Nonaktif":"Aktif"}</small></span><ChevronRight size={18}/></button>
+      <button onClick={()=>nav({name:"privacy"})}><ShieldCheck size={21}/><span><strong>Data dan privasi</strong><small>Database lokal</small></span><ChevronRight size={18}/></button>
+      </section></>;break;
+    case "coachMemory":body=<><PageTitle onBack={back}>Memori Coach Sein</PageTitle><CoachMemory data={data}/></>;break;
+    case "reminders":body=<><PageTitle onBack={back}>Pengingat</PageTitle><ReminderSettings data={data}/></>;break;
     case "privacy":body=<><PageTitle onBack={back}>Data dan privasi</PageTitle><section className="card detail-nutrition"><h2>Data di perangkat ini</h2><p className="muted">Tidak ada akun, server jurnal atau API berbayar. Browser menyimpan catatan melalui IndexedDB. Jangan hapus data situs tanpa cadangan.</p><div className="detail-line"><span>Konsumsi</span><strong>{data.meals.length}</strong></div><div className="detail-line"><span>Minuman</span><strong>{data.drinks.length}</strong></div><button className="detail-line button-line" onClick={()=>nav({name:"backup"})}><span>Cadangan terenkripsi<small>Ekspor / pulihkan</small></span><ChevronRight size={18}/></button><p className="muted">Gunakan kunci layar perangkat. Penyimpanan browser tidak otomatis terenkripsi oleh aplikasi.</p></section><StorageStatus/><section className="card action-list"><button onClick={()=>nav({name:"companion"})}><AudioLines/><span><strong>AI Companion</strong><small>Paket kerja terenkripsi untuk laptop</small></span><ChevronRight/></button></section></>;break;
     case "companion":body=<CompanionPage data={data} initial={route.ownerId&&route.ownerType?{ownerId:route.ownerId,ownerType:route.ownerType,kind:route.kind}:undefined} onBack={back} onOwner={(type,id)=>nav({name:type,id})} onReview={(j,ids)=>{if(j.kind!=="recognize_food"||j.state!=="proposed"||Date.parse(j.expiresAt)<=Date.now()||!ids.length||ids.some(id=>!j.result?.proposal.candidates.some(c=>c.foodRefId===id))){notify("Usulan sudah tidak aktif.");return;}try{nav({name:"reviewVisual",ownerType:j.ownerType,id:j.ownerId,revision:j.baseRevision,items:ids.map(id=>resolveCandidate(id,j.catalogVersion))});}catch(e){notify(errorText(e));}}}/>;break;
     case "backup":body=<BackupPage onBack={back} onRestored={()=>{root({name:"today"});notify("Jurnal dipulihkan.");}}/>;break;
-    case "coach":body=<><div className="day-heading"><h1>Coach Sein</h1><AudioLines className="brand-color"/></div><section className="coach-card static"><span className="coach-icon"><AudioLines/></span><div><strong>Coach Sein</strong><p><CoachText data={data} date={today}/></p></div></section><CoachChat key={JSON.stringify([today,preference(data,"tumblerMl")])} data={data} date={today}/><section className="card detail-nutrition"><h2>Aksi jurnal</h2><button className="secondary" onClick={()=>nav({name:"log",date:today})}>Catat konsumsi</button><button className="secondary" onClick={()=>nav({name:"companion"})}><AudioLines size={18}/> AI Companion</button></section></>;break;
+    case "coach":body=<><div className="day-heading"><h1>Coach Sein</h1><button className="icon-button" aria-label="Memori Coach Sein" onClick={()=>nav({name:"coachMemory"})}><Settings2 size={21}/></button></div>
+      <div className="coach-links"><button className="text-button" onClick={()=>nav({name:"log",date:today})}><NotebookPen size={16}/> Catat konsumsi</button><button className="text-button" onClick={()=>nav({name:"companion"})}><AudioLines size={16}/> AI Companion</button></div>
+      <CoachChat key={JSON.stringify([today,preference(data,"tumblerMl")])} data={data} date={today}/></>;break;
     case "sugar":{const s=mealSummary(data.meals.filter(m=>m.date===route.date),"addedSugar"),limit=targetForDate(data.targets,route.date)?.values.addedSugar;body=<><PageTitle onBack={back}>Gula tambahan</PageTitle><section className="card detail-nutrition"><div className="energy-number">{metric(s)} <small>g</small></div><p>{status(s)} · batas {asNum(limit)} g</p>{limit!==undefined&&s.value!==null&&cmp(s.value,decimal(limit))>0&&<p>{s.estimated?"Estimasi tercatat melebihi":"Jumlah tercatat melebihi"} batas yang lu tetapkan. Lanjutkan pola makan biasa tanpa kompensasi.</p>}<p className="muted">Gula total pada label tidak otomatis disamakan dengan gula tambahan. Nilai yang tidak tersedia tetap tidak diketahui.</p></section></>;break;}
   }
-  const full=["today","history","coach"].includes(route.name);
-  return <div className="shell"><header><Logo/><div className="header-actions">{!online&&<span title="Offline" className="offline"><WifiOff size={17}/></span>}<button aria-label="Buka profil" className="avatar" onClick={()=>nav({name:"profile"})}>{name?name[0].toUpperCase():<UserRound size={21}/>}</button></div></header><main className={route.name==="today"?"dashboard":""}><Suspense fallback={<p role="status">Membuka halaman…</p>}>{body??<><PageTitle onBack={back}>Catatan tidak ditemukan</PageTitle><section className="card">Data mungkin sudah dihapus.</section></>}</Suspense></main>
-    {full&&<nav aria-label="Navigasi utama"><button aria-current={active==="today"?"page":undefined} onClick={()=>root({name:"today"})}><Home/><span>Hari Ini</span></button><button aria-current={active==="history"?"page":undefined} onClick={()=>root({name:"history"})}><History/><span>Riwayat</span></button><button aria-current={active==="coach"?"page":undefined} onClick={()=>root({name:"coach"})}><MessageCircle/><span>Coach Sein</span></button><button className="add-nav" aria-label="Tambah" onClick={()=>nav({name:"add"})}><Plus size={30}/></button></nav>}
+  const full=["today","history","coach","profile"].includes(route.name);
+  return <div className="shell"><header><Logo/><div className="header-actions">{!online&&<span title="Offline" className="offline"><WifiOff size={17}/></span>}</div></header><main className={route.name==="today"?"dashboard":route.name==="coach"?"coach-page":""}><Suspense fallback={<p role="status">Membuka halaman…</p>}>{body??<><PageTitle onBack={back}>Catatan tidak ditemukan</PageTitle><section className="card">Data mungkin sudah dihapus.</section></>}</Suspense></main>
+    {full&&<nav aria-label="Navigasi utama"><button aria-current={active==="today"?"page":undefined} onClick={()=>root({name:"today"})}><Home/><span>Hari Ini</span></button><button aria-current={active==="history"?"page":undefined} onClick={()=>root({name:"history"})}><History/><span>Riwayat</span></button><button className="add-nav" aria-label="Tambah" onClick={()=>nav({name:"add"})}><Plus size={30}/></button><button aria-label="Coach Sein" aria-current={active==="coach"?"page":undefined} onClick={()=>root({name:"coach"})}><MessageCircle/><span>Coach</span></button><button aria-label="Buka profil" aria-current={active==="profile"?"page":undefined} onClick={()=>active!=="profile"&&nav({name:"profile"})}><UserRound/><span>Profil</span></button></nav>}
     {toast&&<div className="toast" role="status">{toast}</div>}</div>;
 }
 const root=document.getElementById("root");if(!root)throw new Error("MISSING_ROOT");createRoot(root).render(<App/>);
