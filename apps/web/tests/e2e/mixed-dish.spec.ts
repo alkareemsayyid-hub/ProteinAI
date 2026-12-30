@@ -1,0 +1,70 @@
+import {test,expect,type Page} from "@playwright/test";
+async function start(page:Page,check=true){
+ await page.setViewportSize({width:360,height:800});await page.goto("/");await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ await page.getByRole("button",{name:"Tambah",exact:true}).click();await page.getByRole("button",{name:check?"Cek gizi":"Catat konsumsi"}).click();
+}
+const component=(page:Page,n:number)=>page.locator("section.card.form-card").filter({has:page.getByRole("heading",{name:"Komponen "+n,exact:true})});
+test("offline mixed dish review uses source-matched components, no guessed grams or extra oil, scenarios stay partial",async({page,context},testInfo)=>{
+ const external:string[]=[];context.on("request",r=>{if(!r.url().startsWith("http://localhost:4173/")&&!r.url().startsWith("blob:")&&!r.url().startsWith("data:"))external.push(r.url());});
+ await start(page);await context.setOffline(true);
+ await page.getByText("Pilih kerangka menu campuran",{exact:true}).click();
+ await page.getByRole("combobox",{name:"Menu campuran",exact:true}).selectOption("ketoprak");
+ await page.getByRole("combobox",{name:"Tahu",exact:true}).selectOption("present");await page.getByRole("combobox",{name:"Referensi Tahu",exact:true}).selectOption("fdc-172451");
+ await page.getByRole("combobox",{name:"Bihun",exact:true}).selectOption("present");await page.getByRole("combobox",{name:"Referensi Bihun",exact:true}).selectOption("fdc-168914");
+ for(const name of ["Lontong / ketupat","Tauge","Kerupuk / topping","Saus, kecap atau bumbu tambahan","Minyak ekstra di luar acuan","Gula pasir tambahan"])await page.getByRole("combobox",{name,exact:true}).selectOption("excluded");
+ await expect(page.getByRole("combobox",{name:"Bumbu kacang",exact:true})).toHaveValue("unknown");
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:testInfo.outputPath("template.png"),fullPage:true});
+ await page.getByRole("button",{name:"Gunakan draft menu"}).click();
+ await expect(page.getByLabel("Nama makanan")).toHaveValue("Ketoprak");await expect(page.getByRole("heading",{name:/Komponen \d/,exact:false})).toHaveCount(3);
+ await expect(page.getByLabel("Dimakan (g)",{exact:true}).first()).toHaveValue("");await expect(page.getByLabel("Dimakan (g)",{exact:true}).nth(1)).toHaveValue("");
+ const tofu=component(page,1),bihun=component(page,2);
+ await tofu.getByText("Hitung berat termakan dari timbangan / sisa",{exact:true}).click();
+ await tofu.getByLabel("Berat awal termasuk bagian tak termakan (g)").fill("100");await tofu.getByLabel("Bagian tak termakan (g)",{exact:true}).fill("0");await tofu.getByLabel("Berat sisa yang masih bisa dimakan — gram").fill("20");
+ await tofu.getByRole("button",{name:"Gunakan berat termakan"}).click();await expect(tofu.getByLabel("Dimakan (g)",{exact:true})).toHaveValue("80");
+ await bihun.getByText("Catat rentang perkiraan porsi",{exact:true}).click();
+ await bihun.getByLabel("Skenario porsi rendah (g)").fill("40");await bihun.getByLabel("Perkiraan yang dipakai (g)").fill("50");await bihun.getByLabel("Skenario porsi tinggi (g)").fill("70");await bihun.getByLabel("Dasar rentang porsi").fill("Acuan timbangan sintetis");
+ await bihun.getByRole("button",{name:"Gunakan rentang porsi"}).click();await expect(bihun.getByLabel("Dimakan (g)",{exact:true})).toHaveValue("50");
+ await expect(component(page,3).getByLabel("Dimakan (g)",{exact:true})).toHaveValue("");
+ await page.getByRole("button",{name:"Hitung gizi",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Hasil cek gizi"})).toBeVisible();await expect(page.getByText("≈ 270 kcal",{exact:true}).first()).toBeVisible();
+ await expect(page.getByText("Subtotal · data belum lengkap",{exact:true}).first()).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Skenario porsi"})).toBeVisible();await expect(page.getByText("259–292 kcal",{exact:true})).toBeVisible();
+ await expect(page.getByText("Subtotal skenario · belum termasuk Bumbu kacang",{exact:true}).first()).toBeVisible();
+ await expect(page.getByText(/Tidak ada \/ sudah tercakup menurut lu:.*Minyak ekstra/)).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.screenshot({path:testInfo.outputPath("detail.png"),fullPage:true});
+ await page.getByRole("button",{name:"Koreksi cek gizi"}).click();
+ await component(page,1).getByLabel("Dimakan (g)",{exact:true}).fill("100");
+ await page.getByRole("button",{name:"Hitung gizi",exact:true}).click();
+ await expect(page.getByText("≈ 324 kcal",{exact:true}).first()).toBeVisible();
+ await expect(page.getByText("313–346 kcal",{exact:true})).toBeVisible();
+ await page.reload();await expect(page.getByText("Belum ada konsumsi tercatat")).toBeVisible();expect(external).toEqual([]);
+});
+test("measured homogeneous recipe applies only entered weights and persists one meal",async({page,context})=>{
+ const external:string[]=[];context.on("request",r=>{if(!r.url().startsWith("http://localhost:4173/")&&!r.url().startsWith("blob:")&&!r.url().startsWith("data:"))external.push(r.url());});
+ await start(page,false);await context.setOffline(true);await page.getByLabel("Nama makanan").fill("Resep rumahan sintetis");
+ const rice=component(page,1);await rice.getByText("Cari bahan di database gizi").click();await rice.getByLabel("Cari bahan",{exact:true}).fill("nasi putih");await rice.getByRole("button",{name:/Nasi putih matang tanpa garam/}).click();
+ await page.locator(".section-heading").filter({hasText:"Komponen makanan"}).getByRole("button",{name:"Tambah"}).click();
+ const oil=component(page,2);await oil.getByText("Cari bahan di database gizi").click();await oil.getByLabel("Cari bahan",{exact:true}).fill("minyak sawit");await oil.getByRole("button",{name:/Minyak kelapa sawit/}).click();
+ await page.getByText("Hitung bagian resep matang yang dimakan").click();await page.getByLabel("Berat hasil matang resep (g)").fill("900");await page.getByLabel("Berat porsi matang termakan (g)").fill("300");
+ await page.getByLabel(/Berat bahan seluruh resep 1/).fill("300");await page.getByLabel(/Berat bahan seluruh resep 2/).fill("30");
+ const button=page.getByRole("button",{name:"Terapkan pembagian resep ke bahan yang diisi"});
+ await expect(button).toBeDisabled();await page.getByRole("checkbox",{name:/Bahan yang diisi benar-benar/}).check();await button.click();
+ await expect(rice.getByLabel("Dimakan (g)",{exact:true})).toHaveValue("100");await expect(oil.getByLabel("Dimakan (g)",{exact:true})).toHaveValue("10");
+ await page.getByRole("button",{name:"Catat",exact:true}).click();await expect(page.getByRole("heading",{name:"Detail konsumsi"})).toBeVisible();await expect(page.getByText("≈ 218 kcal",{exact:true}).first()).toBeVisible();await expect(page.getByText(/Resep merata: 300 g bahan × 300 \/ 900/)).toBeVisible();
+ await page.reload();await expect(page.getByRole("button",{name:/Resep rumahan sintetis/})).toHaveCount(1);expect(external).toEqual([]);
+});
+test("template cannot replace existing draft without acknowledgement; sugar only when explicitly confirmed",async({page})=>{
+ await start(page);await page.getByLabel("Nama makanan").fill("Draft awal sintetis");await page.getByLabel("Energi komponen 1").fill("160");
+ await page.getByText("Pilih kerangka menu campuran").click();await page.getByRole("combobox",{name:"Menu campuran",exact:true}).selectOption("ice-mix");
+ const apply=page.getByRole("button",{name:"Gunakan draft menu"});await expect(apply).toBeDisabled();await expect(page.getByLabel("Energi komponen 1")).toHaveValue("160");
+ for(const name of ["Buah / isi (pisahkan setiap jenis)","Jeli / cincau / kolang-kaling","Susu / santan"])await page.getByRole("combobox",{name,exact:true}).selectOption("excluded");
+ await page.getByRole("combobox",{name:"Gula pasir tambahan",exact:true}).selectOption("present");await page.getByRole("combobox",{name:"Referensi Gula pasir tambahan",exact:true}).selectOption("fdc-169655");
+ await page.getByRole("checkbox",{name:/Ganti daftar komponen draft/}).check();await apply.click();
+ await expect(page.getByLabel("Nama makanan")).toHaveValue("Draft awal sintetis");
+ // Unknown syrup stays unresolved. Pure added sugar is the sole known contributor.
+ await expect(page.getByLabel("Gula tambahan komponen 1")).toHaveValue("");await expect(page.getByLabel("Gula tambahan komponen 2")).toHaveValue("99.8");
+ await component(page,2).getByLabel("Dimakan (g)",{exact:true}).fill("10");await page.getByRole("button",{name:"Hitung gizi",exact:true}).click();
+ await expect(page.getByText("≈ 10 g",{exact:true}).first()).toBeVisible();await expect(page.getByText("Subtotal · data belum lengkap",{exact:true}).first()).toBeVisible();
+});

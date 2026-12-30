@@ -32,3 +32,60 @@ test("photos are temporary, attached atomically, excluded from backup and remove
  assert.equal(await d.media.count(),0);
  await addMedia("another","food",blob,d,at);await purgeMedia(d,at+MEDIA_TTL);assert.equal(await d.media.count(),0);
 }));
+
+test("mixed portions survive encrypted backup, check-only conversion and correction without duplicate journal entries",()=>fixture(async d=>{
+ const {batchPortion,weighedPortion,rangePortion}=await import("../../../packages/domain/src/portions.ts");
+ const {mealScenario}=await import("../../../packages/domain/src/journal.ts");
+ const batch=batchPortion("100","300","100"),weighed=weighedPortion("200","50","0"),range=rangePortion("10","15","20","fixture");
+ const items=[batch,weighed,range].map((p,n)=>({...meal.items[0],id:"portion-"+n,unit:"g" as const,basisAmount:"100",amount:p.amount,portionSource:p.source,values:{energy:"1"},evidence:"reference" as const}));
+ const draft={...meal,name:"Synthetic mixed",items};
+ const a=await saveAnalysis(draft,"mixed-check",d);assert.equal((await readAll(d)).meals.length,0);
+ const m=await convertAnalysis(a.resultId,1,draft,"mixed-convert",d);await convertAnalysis(a.resultId,1,draft,"mixed-replay",d);
+ const before=await readAll(d);assert.equal(before.meals.length,1);
+ assert.equal(format(mealSummary(before.meals,"energy").value!,12),"1.983333333333");
+ assert.equal(format(mealScenario(before.meals[0],"energy")!.low,12),"1.933333333333");
+ const ciphertext=await encryptBackup(await exportJournal(d),"synthetic-mixed-passphrase");assert.ok(!ciphertext.includes("ingredientGrams"));
+ const decoded=await decryptBackup(ciphertext,"synthetic-mixed-passphrase");
+ await fixture(async other=>{
+  await restoreJournal(decoded,other);const actual=await readAll(other);assert.equal(actual.meals.length,1);
+  assert.deepEqual(actual.meals[0].items.map(i=>i.portionSource),items.map(i=>i.portionSource));
+  assert.equal(format(mealSummary(actual.meals,"energy").value!,12),"1.983333333333");
+  const forged=structuredClone(decoded);forged.meals[0].items[0].amount="999";
+  await assert.rejects(restoreJournal(forged,other));assert.equal((await readAll(other)).meals[0].id,m.resultId);
+  await saveMeal({...draft,items:items.map((i,n)=>n===0?{...i,amount:"50",portionSource:undefined}:i)},"mixed-correction",{id:m.resultId,revision:1},other);
+  const corrected=await readAll(other);assert.equal(corrected.meals.length,1);
+  assert.equal(corrected.meals[0].items[0].portionSource,undefined);assert.equal(format(mealSummary(corrected.meals,"energy").value!,2),"2.15");
+ });
+}));
+
+test("legacy v1 backup remains importable; new v2 backup rejects unknown future version",()=>fixture(async d=>{
+ await saveMeal(meal,"legacy",undefined,d);const previous=await exportJournal(d);
+ assert.equal(previous.schemaVersion,2);const old={...previous,schemaVersion:1};
+ assert.equal(validateBackup(old).schemaVersion,2);await restoreJournal(old,d);
+ assert.equal((await readAll(d)).meals.length,1);assert.equal(format(mealSummary((await readAll(d)).meals,"energy").value!,0),"240");
+ await assert.rejects(restoreJournal({...previous,schemaVersion:99},d));assert.equal((await readAll(d)).meals.length,1);
+}));
+
+test("Dexie semantic schema v3 → v4 migration preserves old item snapshots and household portions",async()=>{
+ const {default:Dexie}=await import("dexie");
+ const {catalogById,catalogItem}=await import("../../../packages/domain/src/catalog.ts");
+ const {portionInGrams}=await import("../../../packages/domain/src/portions.ts");
+ const {snapshot}=await import("../../../packages/domain/src/journal.ts");
+ const name="mixed-migration-"+crypto.randomUUID(),old=new Dexie(name);
+ old.version(1).stores({meals:"id,date,[date+time],updatedAt",items:"id,mealId",nutrientValues:"id,mealId,itemId,[itemId+code]",drinks:"id,date,mealId",targets:"id,effectiveDate",analyses:"id,createdAt,convertedMealId",processedOps:"id,createdAt",tombstones:"id,kind",dayReviews:"date",settings:"key"});
+ old.version(2).stores({media:"id,[ownerType+ownerId],expiresAt"});
+ old.version(3).stores({jobs:"jobId,[ownerType+ownerId],expiresAt,state",questionBudgets:"ownerKey"});
+ const portion=portionInGrams("fdc-169757","85462","0.5"),i={...catalogItem(catalogById("fdc-169757")!,"rice"),amount:portion.amount,portionSource:portion.source};
+ const id=crypto.randomUUID(),stamp=new Date().toISOString();const {items:_,...head}=meal;
+ await old.table("meals").add({...head,id,category:"siang",categoryMode:"auto",time:"12:00",revision:1,createdAt:stamp,updatedAt:stamp});
+ const {values,...rest}=i,itemId=id+"_"+i.id;
+ await old.table("items").add({...rest,id:itemId,mealId:id,position:0});
+ await old.table("nutrientValues").bulkAdd(CODES.map(code=>({id:itemId+"_"+code,mealId:id,itemId,code,snapshot:snapshot(i,code)})));old.close();
+ const d=new ProteinDB(name);
+ try{
+  await d.open();assert.equal(d.verno,4);
+  const data=await readAll(d);assert.equal(data.meals.length,1);assert.deepEqual(data.meals[0].items[0].portionSource,portion.source);
+  assert.equal(format(mealSummary(data.meals,"energy").value!,1),"102.7");
+  const backup=await exportJournal(d);await restoreJournal({...backup,schemaVersion:1},d);assert.equal((await readAll(d)).meals[0].items[0].amount,"79");
+ }finally{await d.delete();}
+});

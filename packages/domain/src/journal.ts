@@ -1,7 +1,7 @@
-import { add, cmp, decimal, nonnegative, ZERO, type Rational } from "./decimal.ts";
+import { add, cmp, decimal, nonnegative, div, mul, ZERO, type Rational } from "./decimal.ts";
 import { calculate, NUTRIENTS, summarize, type BasisUnit, type Evidence, type Item, type Nutrient, type SourceSnapshot } from "./nutrition.ts";
 import { mealCategory, type MealCategory } from "./time.ts";
-import {portionInGrams,portionNote,type PortionSource} from "./portions.ts";
+import {resolvePortion,portionQuantity,portionNote,type PortionSource} from "./portions.ts";
 
 export const CODES=Object.keys(NUTRIENTS) as Nutrient[];
 export const MAIN_CODES=["energy","protein","carbs","fat","addedSugar","fiber"] as const;
@@ -50,8 +50,9 @@ export function validateMeal(m:MealInput):MealInput {
     const origin=i.origin; if(origin&&(!["catalog","label"].includes(origin.kind)||typeof origin.id!=="string"||!origin.id||origin.id.length>100||typeof origin.version!=="string"||!origin.version||origin.version.length>100))throw new Error("Asal data tidak valid.");
     let portionSource:PortionSource|undefined;
     if(i.portionSource!==undefined){
-      const ps=i.portionSource;if(!ps||ps.kind!=="household"||origin?.kind!=="catalog"||origin.version!=="USDA FDC SR Legacy 2018-04"||i.unit!=="g"||typeof ps.id!=="string"||typeof ps.count!=="string"||!amount)throw Error("Sumber porsi tidak valid.");
-      const estimate=portionInGrams(origin.id,ps.id,ps.count);
+      const ps=i.portionSource;if(!ps||i.unit!=="g"||!amount)throw Error("Sumber porsi tidak valid.");
+      if(ps.kind==="household"&&(origin?.kind!=="catalog"||origin.version!=="USDA FDC SR Legacy 2018-04"))throw Error("Acuan ukuran porsi memerlukan katalog yang sesuai.");
+      const estimate=resolvePortion(ps,origin?.id);
       if(cmp(decimal(estimate.amount),decimal(amount))!==0)throw Error("Berat berbeda dari acuan porsi.");
       portionSource=estimate.source;
     }
@@ -63,16 +64,32 @@ export function validateMeal(m:MealInput):MealInput {
 }
 export function snapshot(i:ItemInput,code:Nutrient):SourceSnapshot {
   const v=i.values[code]??null;
-  return {id:i.origin?.id??"manual-"+i.id,version:i.origin?.version??"manual-v1",sourceValue:v,code,unit:NUTRIENTS[code],basisAmount:i.basisAmount,basisUnit:i.unit,condition:i.condition,evidence:v===null?"unknown":i.portionSource?"estimated":i.evidence,assumption:i.source+(i.portionSource&&i.origin?" · "+portionNote(i.origin.id,i.portionSource):"")};
+  return {id:i.origin?.id??"manual-"+i.id,version:i.origin?.version??"manual-v1",sourceValue:v,code,unit:NUTRIENTS[code],basisAmount:i.basisAmount,basisUnit:i.unit,condition:i.condition,evidence:v===null?"unknown":i.portionSource&&i.portionSource.kind!=="weighed"?"estimated":i.evidence,assumption:i.source+(i.portionSource?" · "+portionNote(i.origin?.id,i.portionSource):"")};
 }
-export function calculatedItems(meals:readonly MealInput[]):Item[] {
-  return meals.flatMap((m,index)=>m.items.map(i=>({id:index+"_"+i.id,name:i.name,nutrients:CODES.map(code=>{
+export function calculatedItems(meals:readonly MealInput[],codes:readonly Nutrient[]=CODES):Item[] {
+  return meals.flatMap((m,index)=>m.items.map(i=>({id:index+"_"+i.id,name:i.name,nutrients:codes.map(code=>{
     const src=snapshot(i,code);
     // Missing quantity makes calculated amount unknown, even if source declaration is known.
-    return i.amount===""?{code,value:null,evidence:"unknown" as const,source:src,portion:{amount:"",unit:i.unit}}:calculate(src,{amount:i.amount,unit:i.unit});
+    return i.amount===""?{code,value:null,evidence:"unknown" as const,source:src,portion:{amount:"",unit:i.unit}}:calculate(src,{amount:i.amount,unit:i.unit},portionQuantity(i.amount,i.portionSource));
   })})));
 }
-export function mealSummary(meals:readonly MealInput[],code:Nutrient){return summarize(calculatedItems(meals),code);}
+export function mealSummary(meals:readonly MealInput[],code:Nutrient){return summarize(calculatedItems(meals,[code]),code);}
+// Conditional scenario: vary only explicit user ranges; hold all other known
+// ingredients fixed at their recorded quantity. Missing components stay missing.
+export function mealScenario(meal:MealInput,code:Nutrient){
+  let low=ZERO,high=ZERO,known=0,varied=0;const missing:string[]=[];
+  for(const i of meal.items){
+    const value=i.values[code];
+    if(!i.amount||value===undefined||value===""){missing.push(i.name);continue;}
+    const factor=div(nonnegative(value),nonnegative(i.basisAmount));
+    const actual=portionQuantity(i.amount,i.portionSource);
+    const range=i.portionSource?.kind==="range"?i.portionSource:undefined;
+    if(range)varied++;
+    low=add(low,mul(factor,range?nonnegative(range.low):actual));
+    high=add(high,mul(factor,range?nonnegative(range.high):actual));known++;
+  }
+  return known&&varied?{low,high,missing,varied}:null;
+}
 export function validateDrink(d:DrinkInput):DrinkInput {
   assertDate(d.date);mealCategory(d.time);
   if(!["water","other"].includes(d.kind))throw new Error("Jenis minuman tidak valid.");
