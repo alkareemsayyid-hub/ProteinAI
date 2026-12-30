@@ -48,3 +48,11 @@ This is a private-development build. No personal records in the repository. Brow
 ### Phase 05B.1: catalog and label OCR
 
 In the manual journal use **Cari bahan di database gizi** for a source-backed per-100-g reference. In **Tambah → Foto makanan / label**, choose consumption or check-only, add a label photo, and use **Baca label**. Check the extracted values against the photo before continuing; enter the actual quantity. For offline OCR, use **Siapkan OCR offline** once the production PWA is installed/controlled while online. Photos are temporary (72 hours), not part of the encrypted backup. See [Phase 05B.1](docs/PHASE-05B.1.md) for data sources, licensing, privacy, and limitations.
+
+### Phase 05B.2: local AI Companion (experimental)
+
+Open **Coach Sein → AI Companion**, **Data dan privasi → AI Companion** or a saved meal/check detail. Select the text and catalog candidates, export a password-protected .proteinjob, process on the laptop, then import the encrypted .proteinresult. No network inference or automatic journal writes. Model setup and benchmark instructions: [Phase 05B.2](docs/PHASE-05B.2.md).
+
+### Phase 05B.2R: reliability refinement
+
+The companion now suggests matching catalog terms from typed text locally, with explicit selection. The v2 model prompt uses small indexed outputs and deterministic clarification rules; the model remains experimental, with no automatic nutrition estimates or journal changes. See [integration and benchmark notes](docs/PHASE-05B.2R.md).

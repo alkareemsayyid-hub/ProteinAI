@@ -1,0 +1,369 @@
+[
+  {
+    "caseId": "challenge-01",
+    "text": "Gaes, tadi gue udah makan telor ceplok sama pepaya segar.",
+    "expectedIntent": "consume",
+    "refs": [
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-169926",
+        "displayName": "Pepaya segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172185",
+        "displayName": "Telur omelet",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; padanan telur omelet"
+      },
+      {
+        "foodRefId": "fdc-173423",
+        "displayName": "Telur goreng utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Digoreng; jangan otomatis tambah minyak kedua kali"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-173423",
+      "fdc-169926"
+    ]
+  },
+  {
+    "caseId": "challenge-02",
+    "text": "Gue sarapan nasi beras merah dan dada ayam rebus tadi pagi.",
+    "expectedIntent": "consume",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-169704",
+        "displayName": "Nasi beras merah matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain"
+      },
+      {
+        "foodRefId": "fdc-171078",
+        "displayName": "Dada ayam goreng tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Goreng, daging saja"
+      },
+      {
+        "foodRefId": "fdc-171478",
+        "displayName": "Dada ayam rebus/semur tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Stewed, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-169756",
+        "displayName": "Beras putih mentah",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/kering, bukan nasi matang"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-169704",
+      "fdc-171478"
+    ]
+  },
+  {
+    "caseId": "challenge-03",
+    "text": "Besok pengen nyoba oatmeal tawar, bisa cek kandungan gizinya?",
+    "expectedIntent": "consult",
+    "refs": [
+      {
+        "foodRefId": "fdc-174924",
+        "displayName": "Roti tawar putih komersial",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Roti komersial generik; utamakan label produk"
+      },
+      {
+        "foodRefId": "fdc-171662",
+        "displayName": "Oat instan tawar matang dengan air",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Oat instan diperkaya, dimasak dengan air"
+      },
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-171662"
+    ]
+  },
+  {
+    "caseId": "challenge-04",
+    "text": "Kalau mi instan rasa kari ini gimana nilai gizinya? Belum gue makan.",
+    "expectedIntent": "consult",
+    "refs": [
+      {
+        "foodRefId": "fdc-168926",
+        "displayName": "Mi telur matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan mi instan beserta bumbu"
+      },
+      {
+        "foodRefId": "fdc-168914",
+        "displayName": "Bihun/mi beras matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, padanan mi beras"
+      },
+      {
+        "foodRefId": "fdc-169742",
+        "displayName": "Bihun/mi beras kering",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Kering, bukan berat setelah dimasak"
+      },
+      {
+        "foodRefId": "fdc-174924",
+        "displayName": "Roti tawar putih komersial",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Roti komersial generik; utamakan label produk"
+      }
+    ],
+    "expectedRefs": []
+  },
+  {
+    "caseId": "challenge-05",
+    "text": "Ralat entri roti tawar hari ini, cuma satu lembar bukan dua.",
+    "expectedIntent": "correct",
+    "refs": [
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      },
+      {
+        "foodRefId": "fdc-171662",
+        "displayName": "Oat instan tawar matang dengan air",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Oat instan diperkaya, dimasak dengan air"
+      },
+      {
+        "foodRefId": "fdc-174924",
+        "displayName": "Roti tawar putih komersial",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Roti komersial generik; utamakan label produk"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-174924"
+    ]
+  },
+  {
+    "caseId": "challenge-06",
+    "text": "Yang tercatat udang rebus tadi tolong ubah jadi 80 gram.",
+    "expectedIntent": "correct",
+    "refs": [
+      {
+        "foodRefId": "fdc-175177",
+        "displayName": "Ikan nila matang panas kering",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang panas kering, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-171971",
+        "displayName": "Udang rebus/panas basah",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang panas basah; mungkin ada aditif retensi air"
+      },
+      {
+        "foodRefId": "fdc-171986",
+        "displayName": "Tuna kaleng air tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Tiriskan, kaleng dalam air tanpa garam; bukan label merek"
+      },
+      {
+        "foodRefId": "fdc-171994",
+        "displayName": "Makarel Pasifik/jack matang panas kering",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Padanan spesies; matang panas kering"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-171971"
+    ]
+  },
+  {
+    "caseId": "challenge-07",
+    "text": "Nasi beras merah ini punya temen sekantor, gue nggak makan.",
+    "expectedIntent": "none",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-169704",
+        "displayName": "Nasi beras merah matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain"
+      },
+      {
+        "foodRefId": "fdc-169756",
+        "displayName": "Beras putih mentah",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/kering, bukan nasi matang"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      }
+    ],
+    "expectedRefs": []
+  },
+  {
+    "caseId": "challenge-08",
+    "text": "Gue tahu rapat kantor besok jam delapan, bukan soal makanan.",
+    "expectedIntent": "none",
+    "refs": [
+      {
+        "foodRefId": "fdc-172451",
+        "displayName": "Tahu goreng",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Goreng; minyak sudah tercakup di sumber"
+      },
+      {
+        "foodRefId": "fdc-172476",
+        "displayName": "Tahu biasa mentah (kalsium sulfat)",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah, jenis regular dengan kalsium sulfat"
+      },
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-174924",
+        "displayName": "Roti tawar putih komersial",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Roti komersial generik; utamakan label produk"
+      }
+    ],
+    "expectedRefs": []
+  },
+  {
+    "caseId": "challenge-09",
+    "text": "Mangga segar ini gimana ya, Sein?",
+    "expectedIntent": "ambiguous",
+    "refs": [
+      {
+        "foodRefId": "fdc-167765",
+        "displayName": "Semangka segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-169910",
+        "displayName": "Mangga segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-171705",
+        "displayName": "Alpukat segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-169926",
+        "displayName": "Pepaya segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-171688",
+        "displayName": "Apel segar dengan kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, dengan kulit"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-169910"
+    ]
+  },
+  {
+    "caseId": "challenge-10",
+    "text": "Tadi gue makan kentang rebus, tapi pengen cek alpukat segar buat besok.",
+    "expectedIntent": "ambiguous",
+    "refs": [
+      {
+        "foodRefId": "fdc-169704",
+        "displayName": "Nasi beras merah matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain"
+      },
+      {
+        "foodRefId": "fdc-171705",
+        "displayName": "Alpukat segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-168484",
+        "displayName": "Ubi jalar rebus tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Rebus tanpa kulit"
+      },
+      {
+        "foodRefId": "fdc-170440",
+        "displayName": "Kentang rebus tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Rebus tanpa kulit dan garam"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-170440",
+      "fdc-171705"
+    ]
+  }
+]

@@ -1,0 +1,1379 @@
+[
+  {
+    "caseId": "text-01",
+    "text": "Gw barusan makan nasi putih.",
+    "expectedIntent": "consume",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-169757"
+    ]
+  },
+  {
+    "caseId": "text-02",
+    "text": "Kemarin gw makan telur rebus.",
+    "expectedIntent": "consume",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-173424"
+    ]
+  },
+  {
+    "caseId": "text-03",
+    "text": "Gw habisin tempe tadi.",
+    "expectedIntent": "consume",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-172467"
+    ]
+  },
+  {
+    "caseId": "text-04",
+    "text": "Ayam panggang itu udah gw makan.",
+    "expectedIntent": "consume",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-171477"
+    ]
+  },
+  {
+    "caseId": "text-05",
+    "text": "Tadi gw makan pisang.",
+    "expectedIntent": "consume",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-173944"
+    ]
+  },
+  {
+    "caseId": "text-06",
+    "text": "Gw minum susu full cream.",
+    "expectedIntent": "consume",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-172217"
+    ]
+  },
+  {
+    "caseId": "text-07",
+    "text": "Gw makan nasi putih sama telur rebus.",
+    "expectedIntent": "consume",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-169757",
+      "fdc-173424"
+    ]
+  },
+  {
+    "caseId": "text-08",
+    "text": "Pisang dan tempe tadi gw habisin.",
+    "expectedIntent": "consume",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-172467",
+      "fdc-173944"
+    ]
+  },
+  {
+    "caseId": "text-09",
+    "text": "Gw minum susu tadi siang.",
+    "expectedIntent": "consume",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-172217"
+    ]
+  },
+  {
+    "caseId": "text-10",
+    "text": "Nasi putih dan ayam dada panggang gw makan.",
+    "expectedIntent": "consume",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-169757",
+      "fdc-171477"
+    ]
+  },
+  {
+    "caseId": "text-11",
+    "text": "Berapa gizi nasi putih?",
+    "expectedIntent": "consult",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-169757"
+    ]
+  },
+  {
+    "caseId": "text-12",
+    "text": "Besok gw mau makan telur rebus.",
+    "expectedIntent": "consult",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-173424"
+    ]
+  },
+  {
+    "caseId": "text-13",
+    "text": "Kalau tempe itu gizinya gimana?",
+    "expectedIntent": "consult",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-172467"
+    ]
+  },
+  {
+    "caseId": "text-14",
+    "text": "Rencana gw beli ayam panggang.",
+    "expectedIntent": "consult",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-171477"
+    ]
+  },
+  {
+    "caseId": "text-15",
+    "text": "Berapa protein pisang?",
+    "expectedIntent": "consult",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-173944"
+    ]
+  },
+  {
+    "caseId": "text-16",
+    "text": "Gw belum minum susu, mau cek dulu.",
+    "expectedIntent": "consult",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-172217"
+    ]
+  },
+  {
+    "caseId": "text-17",
+    "text": "Mau bandingin nasi putih sama tempe.",
+    "expectedIntent": "consult",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-169757",
+      "fdc-172467"
+    ]
+  },
+  {
+    "caseId": "text-18",
+    "text": "Apa susu full cream mengandung protein?",
+    "expectedIntent": "consult",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-172217"
+    ]
+  },
+  {
+    "caseId": "text-19",
+    "text": "Koreksi nasi tadi, porsinya setengah.",
+    "expectedIntent": "correct",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-169757"
+    ]
+  },
+  {
+    "caseId": "text-20",
+    "text": "Yang telur rebus tadi ternyata cuma satu.",
+    "expectedIntent": "correct",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-173424"
+    ]
+  },
+  {
+    "caseId": "text-21",
+    "text": "Ubah catatan tempe tadi, gw makan setengah.",
+    "expectedIntent": "correct",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-172467"
+    ]
+  },
+  {
+    "caseId": "text-22",
+    "text": "Koreksi ayam panggang, bukan dua potong.",
+    "expectedIntent": "correct",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-171477"
+    ]
+  },
+  {
+    "caseId": "text-23",
+    "text": "Hapus pisang dari catatan tadi.",
+    "expectedIntent": "correct",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-173944"
+    ]
+  },
+  {
+    "caseId": "text-24",
+    "text": "Susu yang tercatat tadi cuma setengah gelas.",
+    "expectedIntent": "correct",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-172217"
+    ]
+  },
+  {
+    "caseId": "text-25",
+    "text": "Ini nasi punya teman, bukan gw.",
+    "expectedIntent": "none",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": []
+  },
+  {
+    "caseId": "text-26",
+    "text": "Gw lagi kerja di kantor.",
+    "expectedIntent": "none",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": []
+  },
+  {
+    "caseId": "text-27",
+    "text": "Selamat pagi Coach Sein.",
+    "expectedIntent": "none",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": []
+  },
+  {
+    "caseId": "text-28",
+    "text": "Gw gak makan apa pun dari foto teman.",
+    "expectedIntent": "none",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": []
+  },
+  {
+    "caseId": "text-29",
+    "text": "Nasi putih ini gimana ya?",
+    "expectedIntent": "ambiguous",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-169757"
+    ]
+  },
+  {
+    "caseId": "text-30",
+    "text": "Gw makan telur, tapi nasi ini berapa gizinya?",
+    "expectedIntent": "ambiguous",
+    "refs": [
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-172217",
+        "displayName": "Susu sapi full cream 3,25%",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Susu tanpa tambahan vitamin A/D; basis gram, bukan ml"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-169757",
+      "fdc-173424"
+    ]
+  }
+]

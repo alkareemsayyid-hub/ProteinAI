@@ -1,0 +1,11 @@
+{
+  "serverPath": "C:/ProteinAI/llama/llama-server.exe",
+  "serverSha256": "REPLACE_WITH_VERIFIED_EXECUTABLE_SHA256",
+  "modelPath": "C:/ProteinAI/models/Qwen3-0.6B-Q8_0.gguf",
+  "modelSha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+  "modelId": "Qwen/Qwen3-0.6B-GGUF Q8_0",
+  "modelRevision": "23749fefcc72300e3a2ad315e1317431b06b590a",
+  "threads": 4,
+  "contextSize": 4096,
+  "timeoutSeconds": 90
+}
