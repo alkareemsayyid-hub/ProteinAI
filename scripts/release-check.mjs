@@ -39,6 +39,7 @@ for(const f of files){
   hash.update(JSON.stringify([f,bytes.length])).update(bytes);
 }
 console.log("Bundle SHA-256",hash.digest("hex"),"files",files.length);
+run("node --test scripts/candidate.test.mjs");
 run("npm test");
 run("python -m unittest discover -s tests","companion");
 run("npm run test:e2e");
