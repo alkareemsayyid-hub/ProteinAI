@@ -14,3 +14,4 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(920px,
 .upload-button{position:relative;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden}
 .upload-button input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .ocr-text{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.82rem;max-height:240px;overflow:auto}
+.candidate-review{margin:10px 0;box-shadow:none;border:1px solid var(--line);overflow-wrap:anywhere}.candidate-review small{overflow-wrap:anywhere}.source-detail>button{margin-top:10px;width:100%}

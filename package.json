@@ -11,7 +11,7 @@
     "packages/domain"
   ],
   "scripts": {
-    "test": "node --test packages/domain/tests/*.test.ts apps/web/tests/repository.test.ts",
+    "test": "node --test packages/domain/tests/*.test.ts apps/web/tests/repository.test.ts apps/web/tests/companion.test.ts",
     "dev": "npm run dev --workspace @protein-ai/web",
     "build": "npm run build --workspace @protein-ai/web",
     "test:e2e": "playwright test"

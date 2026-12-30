@@ -1,0 +1,37 @@
+{
+  "note": "Public synthetic interoperability vector. Never reuse fixed IV or salt in production.",
+  "password": "test-only-passphrase-2026",
+  "job": {
+    "type": "job",
+    "protocolVersion": 1,
+    "jobId": "11111111-1111-4111-8111-111111111111",
+    "ownerId": "22222222-2222-4222-8222-222222222222",
+    "ownerType": "analysis",
+    "baseRevision": 1,
+    "nonce": "0102030405060708090a0b0c0d0e0f10",
+    "createdAt": "2026-12-30T00:00:00.000Z",
+    "expiresAt": "2027-01-02T00:00:00.000Z",
+    "payload": {
+      "kind": "interpret_text",
+      "text": "Gw makan nasi 🍚. Garis \"uji\"\n©",
+      "media": [],
+      "candidateRefs": [],
+      "validatedFacts": [],
+      "remainingQuestions": 3,
+      "catalogVersion": "synthetic"
+    },
+    "inputDigest": "1ded0de768ba7cdec8cb30d2bb3d9226c39863365e7a9a0fbd94f5a73a7a7df1"
+  },
+  "at": "2026-12-30T01:00:00.000Z",
+  "envelope": {
+    "magic": "protein-ai",
+    "envelopeVersion": 1,
+    "kind": "job",
+    "kdf": "PBKDF2-HMAC-SHA256",
+    "iterations": 600000,
+    "salt": "AAECAwQFBgcICQoLDA0ODw",
+    "cipher": "AES-256-GCM",
+    "iv": "EBESExQVFhcYGRob",
+    "ciphertext": "ogmUDewOzpgZQNNnJyEVqDY9Jx2X6juU-oiYQhK4VvUwiOg4uO6FTBSuy2EJTiWgOwPLRLvoj6X65CEoOOfFOfw_P5ynSUhrOJJoENlKa5q4gYc9ADfZ_E7XUIMQgScLg38j_GaLtINOhIwc5rlAkdftTj9YsrQ41ZePi3VK_aY15Q_nwSIk_fERMSid302ISXBIRmzCkoQsvoAXLRzWJE3CF-6_AUnXsP6xdyUa_0eSz4kSOFLd5oSwBhj_3MgzUByLsv2xQFl4EUwDLr9BJKBYH1cotaeVL0mO3kbYH_ucSTJz6ctGi8cV2VCobiaybJvOgIt7SRaH1QTbmWxXbbOMaaiHc8-hu_cHxaPdVgxgTOYzOQGkXsLcabhklK6ca9MUQwqTIg0klPYmG8MiO3KLLGzHvpo7njxgL2n4sLcANXN8H5JMpuD_VtsmiMGEWNBQFUf0ovXh41Nb_V3mEwQk7WWx1W68rULZm-KtrS7ukULlzNyczYiTvj6xq3DMbruxqffToYTs2TIgiMP_JKVa9yw5-wOLTW_6YORlpYdNYn7JRSh8b2Qa3xfILYgj7gtNbG0rC2sdpZQv7n5sWos6wQfRyougibeTUlWpdLys-BJUy_7FlllmOTqrTWinqgIQP19ti1ao46Wfd4osp2u9_vpL8zBSPcArx12ZSJBS8rtlgWy-R8sTx_hREkcaOKkiqlAp1rx7lzPMfBpZnISVRTqu35JmBPEuaiiGyMui2mBHmRacPQ8N86ih"
+  }
+}
