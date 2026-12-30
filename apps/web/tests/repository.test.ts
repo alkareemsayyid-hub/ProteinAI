@@ -89,3 +89,20 @@ test("Dexie semantic schema v3 → v4 migration preserves old item snapshots and
   const backup=await exportJournal(d);await restoreJournal({...backup,schemaVersion:1},d);assert.equal((await readAll(d)).meals[0].items[0].amount,"79");
  }finally{await d.delete();}
 });
+
+test("Coach preferences round-trip, invalid restores are atomic and deletion survives reopen",()=>fixture(async d=>{
+  await setSetting("tumblerMl","800",d);
+  await setSetting("coachDetail","yes",d);
+  const snapshot=await exportJournal(d);
+  await d.settings.clear();
+  await restoreJournal(snapshot,d);
+  assert.equal((await d.settings.get("coachDetail"))?.value,"yes");
+  for(const [key,value] of [["tumblerMl","0"],["tumblerMl","-1"],["tumblerMl","1.5"],["coachDetail","no"],["chat","secret"]]){
+    await assert.rejects(setSetting(key,value,d));
+    await assert.rejects(restoreJournal({...snapshot,settings:[{key,value}]},d));
+    assert.equal((await d.settings.get("tumblerMl"))?.value,"800");
+  }
+  await d.settings.delete("tumblerMl");
+  d.close();await d.open();
+  assert.equal(await d.settings.get("tumblerMl"),undefined);
+}));
