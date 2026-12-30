@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { liveQuery } from "dexie";
 import { Home, History, MessageCircle, Plus, Droplet, Box, ChevronRight, AudioLines, Utensils, NotebookPen, ScanLine, Camera, UserRound, ShieldCheck, Search, Trash2, Pencil, CalendarDays, WifiOff, CloudOff, ChevronLeft, Settings2, Download } from "lucide-react";
 import { weeklyInsights, weeklyDirection, type WeeklyMetric, scheduleParts, minutesAt, reminderDue, dayRange, CODES, MAIN_CODES, hydration, mealSummary, mealScenario, nutrientNames, progress, targetForDate, type AnalysisRecord, type DrinkRecord, type MealRecord, type MealInput, type ItemInput, type TargetInput, type Review } from "../../../packages/domain/src/journal.ts";
@@ -8,11 +8,11 @@ import { NUTRIENTS, type Nutrient, type Summary } from "../../../packages/domain
 import { jakartaDateTime } from "../../../packages/domain/src/time.ts";
 import { db, purgeMedia, readAll, saveMeal, deleteMeal, saveAnalysis, updateAnalysis, convertAnalysis, saveDrink, deleteDrink, saveTarget, setReview, setSetting, type JournalData } from "./infra/db.ts";
 import { PhotoCapture, AttachedPhotos } from "./features/capture.tsx";
-import { CompanionPage } from "./features/companion.tsx";
+const CompanionPage=lazy(async()=>({default:(await import("./features/companion.tsx")).CompanionPage}));
 import { purgeJobs,resolveCandidate } from "./infra/companion.ts";
 import {portionNote} from "../../../packages/domain/src/portions.ts";
 import { StorageStatus } from "./features/storage.tsx";
-import { BackupPage } from "./features/backup.tsx";
+const BackupPage=lazy(async()=>({default:(await import("./features/backup.tsx")).BackupPage}));
 import { FoodForm, DrinkForm, TargetForm, PageTitle, newId, newMeal, errorText, targetNames } from "./features/forms.tsx";
 import "@fontsource/dm-sans/latin-400.css";
 import "@fontsource/dm-sans/latin-700.css";
@@ -418,7 +418,7 @@ function App(){
     case "sugar":{const s=mealSummary(data.meals.filter(m=>m.date===route.date),"addedSugar"),limit=targetForDate(data.targets,route.date)?.values.addedSugar;body=<><PageTitle onBack={back}>Gula tambahan</PageTitle><section className="card detail-nutrition"><div className="energy-number">{metric(s)} <small>g</small></div><p>{status(s)} · batas {asNum(limit)} g</p>{limit!==undefined&&s.value!==null&&cmp(s.value,decimal(limit))>0&&<p>{s.estimated?"Estimasi tercatat melebihi":"Jumlah tercatat melebihi"} batas yang lu tetapkan. Lanjutkan pola makan biasa tanpa kompensasi.</p>}<p className="muted">Gula total pada label tidak otomatis disamakan dengan gula tambahan. Nilai yang tidak tersedia tetap tidak diketahui.</p></section></>;break;}
   }
   const full=["today","history","coach"].includes(route.name);
-  return <div className="shell"><header><Logo/><div className="header-actions">{!online&&<span title="Offline" className="offline"><WifiOff size={17}/></span>}<button aria-label="Buka profil" className="avatar" onClick={()=>nav({name:"profile"})}>{name?name[0].toUpperCase():<UserRound size={21}/>}</button></div></header><main className={route.name==="today"?"dashboard":""}>{body??<><PageTitle onBack={back}>Catatan tidak ditemukan</PageTitle><section className="card">Data mungkin sudah dihapus.</section></>}</main>
+  return <div className="shell"><header><Logo/><div className="header-actions">{!online&&<span title="Offline" className="offline"><WifiOff size={17}/></span>}<button aria-label="Buka profil" className="avatar" onClick={()=>nav({name:"profile"})}>{name?name[0].toUpperCase():<UserRound size={21}/>}</button></div></header><main className={route.name==="today"?"dashboard":""}><Suspense fallback={<p role="status">Membuka halaman…</p>}>{body??<><PageTitle onBack={back}>Catatan tidak ditemukan</PageTitle><section className="card">Data mungkin sudah dihapus.</section></>}</Suspense></main>
     {full&&<nav aria-label="Navigasi utama"><button aria-current={active==="today"?"page":undefined} onClick={()=>root({name:"today"})}><Home/><span>Hari Ini</span></button><button aria-current={active==="history"?"page":undefined} onClick={()=>root({name:"history"})}><History/><span>Riwayat</span></button><button aria-current={active==="coach"?"page":undefined} onClick={()=>root({name:"coach"})}><MessageCircle/><span>Coach Sein</span></button><button className="add-nav" aria-label="Tambah" onClick={()=>nav({name:"add"})}><Plus size={30}/></button></nav>}
     {toast&&<div className="toast" role="status">{toast}</div>}</div>;
 }
