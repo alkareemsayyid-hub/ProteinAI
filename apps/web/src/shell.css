@@ -103,3 +103,16 @@ nav .add-nav:active{transform:scale(.96)}
 @media(max-height:500px){.coach-page{min-height:0}.chat-composer{position:static}}
 
 .daily-review>summary svg{margin-left:0}
+
+/* Phase 07.3: keep focused chat controls clear of the raised navigation.
+   Short screens use in-flow navigation so no fixed overlay can intercept taps. */
+.chat-composer{bottom:var(--nav-clearance)}
+.composer-form{scroll-margin-block:16px var(--nav-clearance)}
+:where(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+@media(max-height:500px){
+  .shell:has(.coach-page){padding-bottom:16px}
+  .shell:has(.coach-page) nav{position:static;transform:none;width:100%;margin-top:48px}
+  .coach-page .chat-composer{position:static}
+  .coach-page .composer-form{scroll-margin-block:12px}
+}
+@media(prefers-reduced-motion:reduce){nav .add-nav:active{transform:none}}
