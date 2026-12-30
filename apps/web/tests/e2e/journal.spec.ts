@@ -58,3 +58,33 @@ test("encrypted backup downloads and restore preview requires confirmation",asyn
   await expect(page.getByText("1 konsumsi · 0 minuman mandiri · 0 target")).toBeVisible();await expect(page.getByRole("button",{name:"Pulihkan dan ganti jurnal"})).toBeDisabled();
   await page.getByRole("checkbox").check();await page.getByRole("button",{name:"Pulihkan dan ganti jurnal"}).click();await expect(page.getByRole("button",{name:/Cadangan uji/})).toBeVisible();
 });
+
+test("Coach reads today's journal offline and forgets the conversation",async({page,context})=>{
+  await today(page);
+  await addManual(page,"Menu Coach");
+  await expect(page.getByRole("heading",{name:"Detail konsumsi"})).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Menu Coach").first()).toBeVisible();
+  await context.setOffline(true);
+  const click=(name:string)=>page.getByRole("button",{name,exact:true}).click();
+  await click("Coach Sein");
+  const answer=page.locator("article").first();
+  await click("Protein");
+  await expect(answer).toContainText("tercatat 12 g");
+  await click("Kenapa?");
+  await expect(answer).toContainText("1 catatan konsumsi");
+  await click("Gula tambahan");
+  await expect(answer).toContainText("belum diketahui");
+  await click("Air");
+  await expect(answer).toContainText("belum dicatat");
+  await page.getByLabel("Tanya Coach Sein").fill("hapus semua jurnal");
+  await click("Tanya");
+  await expect(answer).toContainText("Belum ada yang berubah");
+  await click("Bersihkan chat");
+  await click("Kenapa?");
+  await expect(answer).toContainText("satu per satu");
+  await click("Hari Ini");
+  await expect(page.getByText("Menu Coach").first()).toBeVisible();
+  await click("Coach Sein");
+  await expect(page.locator("article")).toHaveCount(0);
+});
