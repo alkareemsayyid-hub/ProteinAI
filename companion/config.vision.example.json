@@ -1,0 +1,13 @@
+{
+  "serverPath": "C:/ProteinAI/llama/llama-server.exe",
+  "serverSha256": "REPLACE_WITH_VERIFIED_EXECUTABLE_SHA256",
+  "modelPath": "C:/ProteinAI/models/SmolVLM-500M-Instruct-Q8_0.gguf",
+  "modelSha256": "9d4612de6a42214499e301494a3ecc2be0abdd9de44e663bda63f1152fad1bf4",
+  "modelId": "ggml-org/SmolVLM-500M-Instruct-GGUF Q8_0",
+  "modelRevision": "72e986006ef53e37cdd3f6d4241c90b0f01df376",
+  "threads": 4,
+  "contextSize": 4096,
+  "timeoutSeconds": 180,
+  "mmprojPath": "C:/ProteinAI/models/mmproj-SmolVLM-500M-Instruct-f16.gguf",
+  "mmprojSha256": "d1eb8b6b23979205fdf63703ed10f788131a3f812c7b1f72e0119d5d81295150"
+}

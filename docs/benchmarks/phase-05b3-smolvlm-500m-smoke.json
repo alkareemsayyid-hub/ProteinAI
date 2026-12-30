@@ -1,0 +1,82 @@
+{
+  "scope": "public-image candidate-selection smoke, no reference weight/nutrition",
+  "runtime": "llama.cpp CPU",
+  "promptVersion": "recognize-food-v1",
+  "modelId": "ggml-org/SmolVLM-500M-Instruct-GGUF Q8_0",
+  "modelRevision": "72e986006ef53e37cdd3f6d4241c90b0f01df376",
+  "modelSha256": "9d4612de6a42214499e301494a3ecc2be0abdd9de44e663bda63f1152fad1bf4",
+  "projectorSha256": "d1eb8b6b23979205fdf63703ed10f788131a3f812c7b1f72e0119d5d81295150",
+  "serverSha256": "4623469679cad783e8b264cb40850e19777c6ee1928b602d9e22b63aca35f505",
+  "fixtureSha256": "825df558362e93e6a3cb087ac52e28d91df33af2aa7a107698cc29f607618427",
+  "threads": 6,
+  "contextSize": 4096,
+  "cases": 5,
+  "valid": 5,
+  "exact": 0,
+  "medianMs": 21836,
+  "maxMs": 48262,
+  "peakServerRSSBytes": 1046900736,
+  "rows": [
+    {
+      "caseId": "rice",
+      "views": 1,
+      "sourceHashes": [
+        "dda646d4460df96204d1ddcd3c527e851c89fcecd2220757f50c37b864ef9e1d"
+      ],
+      "valid": true,
+      "exact": false,
+      "extraRefs": 0,
+      "missingRefs": 1,
+      "durationMs": 21836
+    },
+    {
+      "caseId": "banana",
+      "views": 1,
+      "sourceHashes": [
+        "ffcd33d9d2588fa3d89d97c0bb8a1fa9226408075b073e61a4a23a2c28a5160a"
+      ],
+      "valid": true,
+      "exact": false,
+      "extraRefs": 0,
+      "missingRefs": 1,
+      "durationMs": 19396
+    },
+    {
+      "caseId": "apple",
+      "views": 1,
+      "sourceHashes": [
+        "a7842a354bea8355ca444756d7759038f2a9d91115c1015566b2c22be3b8b898"
+      ],
+      "valid": true,
+      "exact": false,
+      "extraRefs": 0,
+      "missingRefs": 1,
+      "durationMs": 48262
+    },
+    {
+      "caseId": "blank",
+      "views": 1,
+      "sourceHashes": [
+        "synthetic-blank-v1"
+      ],
+      "valid": true,
+      "exact": false,
+      "extraRefs": 5,
+      "missingRefs": 0,
+      "durationMs": 38481
+    },
+    {
+      "caseId": "same-rice-two-views",
+      "views": 2,
+      "sourceHashes": [
+        "dda646d4460df96204d1ddcd3c527e851c89fcecd2220757f50c37b864ef9e1d",
+        "dda646d4460df96204d1ddcd3c527e851c89fcecd2220757f50c37b864ef9e1d"
+      ],
+      "valid": true,
+      "exact": false,
+      "extraRefs": 0,
+      "missingRefs": 1,
+      "durationMs": 14372
+    }
+  ]
+}

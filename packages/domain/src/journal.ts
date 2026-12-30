@@ -1,12 +1,13 @@
 import { add, cmp, decimal, nonnegative, ZERO, type Rational } from "./decimal.ts";
 import { calculate, NUTRIENTS, summarize, type BasisUnit, type Evidence, type Item, type Nutrient, type SourceSnapshot } from "./nutrition.ts";
 import { mealCategory, type MealCategory } from "./time.ts";
+import {portionInGrams,portionNote,type PortionSource} from "./portions.ts";
 
 export const CODES=Object.keys(NUTRIENTS) as Nutrient[];
 export const MAIN_CODES=["energy","protein","carbs","fat","addedSugar","fiber"] as const;
 export const nutrientNames:Record<Nutrient,string>={energy:"Energi",protein:"Protein",carbs:"Karbohidrat",fat:"Lemak",addedSugar:"Gula tambahan",totalSugar:"Gula total (label)",fiber:"Serat",saturatedFat:"Lemak jenuh",sodium:"Natrium",cholesterol:"Kolesterol",calcium:"Kalsium",iron:"Besi",potassium:"Kalium",magnesium:"Magnesium",zinc:"Seng",phosphorus:"Fosfor",vitaminA:"Vitamin A (RAE)",vitaminC:"Vitamin C",vitaminD:"Vitamin D",vitaminB12:"Vitamin B12",folate:"Folat",thiamin:"Tiamin",riboflavin:"Riboflavin",niacin:"Niasin",vitaminB6:"Vitamin B6",vitaminE:"Vitamin E (alfa-tokoferol)",vitaminK:"Vitamin K"};
 export type Origin={kind:"catalog"|"label";id:string;version:string};
-export type ItemInput={origin?:Origin;id:string;name:string;amount:string;basisAmount:string;unit:BasisUnit;condition:string;source:string;evidence:Exclude<Evidence,"unknown">;values:Partial<Record<Nutrient,string>>};
+export type ItemInput={origin?:Origin;portionSource?:PortionSource;id:string;name:string;amount:string;basisAmount:string;unit:BasisUnit;condition:string;source:string;evidence:Exclude<Evidence,"unknown">;values:Partial<Record<Nutrient,string>>};
 export type MealInput={name:string;date:string;time:string;category:MealCategory|"auto";items:ItemInput[];note:string;drink:{volumeMl:string;kind:"other"|"water"}|null};
 export type MealRecord=MealInput&{id:string;category:MealCategory;categoryMode:"auto"|"explicit";revision:number;createdAt:string;updatedAt:string};
 export type MealHead=Omit<MealRecord,"items">;
@@ -47,7 +48,14 @@ export function validateMeal(m:MealInput):MealInput {
     if(!i.values||typeof i.values!=="object"||Array.isArray(i.values))throw new Error("Nutrisi tidak valid.");
     for(const [k,v] of Object.entries(i.values)){if(!Object.hasOwn(NUTRIENTS,k)||typeof v!=="string")throw new Error("Nutrisi tidak valid.");if(v.trim()!=="")values[k as Nutrient]=quantity(v,"1000000",true);}
     const origin=i.origin; if(origin&&(!["catalog","label"].includes(origin.kind)||typeof origin.id!=="string"||!origin.id||origin.id.length>100||typeof origin.version!=="string"||!origin.version||origin.version.length>100))throw new Error("Asal data tidak valid.");
-    return {...(origin?{origin:{kind:origin.kind,id:origin.id,version:origin.version}}:{}),id:i.id,name:bounded(i.name,"Nama komponen",120),amount,basisAmount,unit:i.unit,condition:bounded(i.condition,"Kondisi",150),source:bounded(i.source,"Sumber",350),evidence:i.evidence,values};
+    let portionSource:PortionSource|undefined;
+    if(i.portionSource!==undefined){
+      const ps=i.portionSource;if(!ps||ps.kind!=="household"||origin?.kind!=="catalog"||origin.version!=="USDA FDC SR Legacy 2018-04"||i.unit!=="g"||typeof ps.id!=="string"||typeof ps.count!=="string"||!amount)throw Error("Sumber porsi tidak valid.");
+      const estimate=portionInGrams(origin.id,ps.id,ps.count);
+      if(cmp(decimal(estimate.amount),decimal(amount))!==0)throw Error("Berat berbeda dari acuan porsi.");
+      portionSource=estimate.source;
+    }
+    return {...(origin?{origin:{kind:origin.kind,id:origin.id,version:origin.version}}:{}),...(portionSource?{portionSource}:{}),id:i.id,name:bounded(i.name,"Nama komponen",120),amount,basisAmount,unit:i.unit,condition:bounded(i.condition,"Kondisi",150),source:bounded(i.source,"Sumber",350),evidence:i.evidence,values};
   });
   const drink=m.drink?{kind:m.drink.kind,volumeMl:m.drink.volumeMl===""?"":quantity(m.drink.volumeMl,"100000",false)}:null;
   if(drink&&!["water","other"].includes(drink.kind))throw new Error("Jenis minuman tidak valid.");
@@ -55,7 +63,7 @@ export function validateMeal(m:MealInput):MealInput {
 }
 export function snapshot(i:ItemInput,code:Nutrient):SourceSnapshot {
   const v=i.values[code]??null;
-  return {id:i.origin?.id??"manual-"+i.id,version:i.origin?.version??"manual-v1",sourceValue:v,code,unit:NUTRIENTS[code],basisAmount:i.basisAmount,basisUnit:i.unit,condition:i.condition,evidence:v===null?"unknown":i.evidence,assumption:i.source};
+  return {id:i.origin?.id??"manual-"+i.id,version:i.origin?.version??"manual-v1",sourceValue:v,code,unit:NUTRIENTS[code],basisAmount:i.basisAmount,basisUnit:i.unit,condition:i.condition,evidence:v===null?"unknown":i.portionSource?"estimated":i.evidence,assumption:i.source+(i.portionSource&&i.origin?" · "+portionNote(i.origin.id,i.portionSource):"")};
 }
 export function calculatedItems(meals:readonly MealInput[]):Item[] {
   return meals.flatMap((m,index)=>m.items.map(i=>({id:index+"_"+i.id,name:i.name,nutrients:CODES.map(code=>{

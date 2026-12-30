@@ -73,6 +73,7 @@ export async function assertJob(value:unknown,now=Date.now()):Promise<Job>{
  if(!unique(p.candidateRefs.map(x=>x.foodRefId))||!unique(p.validatedFacts.map(x=>x.factId))||!unique(p.media.map(x=>x.id)))throw Error("DUPLICATE_INPUT");
  if(p.kind==="interpret_text"){if(!p.text.trim()||p.media.length)throw Error("INVALID_TEXT_JOB");}
  else if(!p.media.length)throw Error("MEDIA_REQUIRED");
+ if(p.kind==="recognize_food"&&(p.text!==""||!p.candidateRefs.length||p.media[0].role!=="main"||p.media.slice(1).some(m=>m.role!=="angle")))throw Error("INVALID_VISUAL_JOB");
  for(const m of p.media){checkWindow(m.createdAt,m.expiresAt,now);if(Date.parse(m.expiresAt)<Date.parse(j.expiresAt))throw Error("MEDIA_EXPIRES_BEFORE_JOB");const bytes=Uint8Array.from(atob(m.contentB64),c=>c.charCodeAt(0));const magic=m.mime==="image/jpeg"?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:m.mime==="image/png"?bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71:bytes[0]===82&&bytes[1]===73&&bytes[2]===70&&bytes[3]===70&&bytes[8]===87&&bytes[9]===69&&bytes[10]===66&&bytes[11]===80;const b64=base64url(bytes).replaceAll("-","+").replaceAll("_","/");if(!magic||bytes.length>2*1024*1024||m.contentB64!==b64+"=".repeat((4-b64.length%4)%4)||await sha256(bytes)!==m.sha256)throw Error("MEDIA_INVALID");}
  return j;
 }
@@ -81,6 +82,7 @@ export function validateProposal(value:unknown,refs:readonly string[],mediaIds:r
  if(!unique(p.candidates.map(x=>x.foodRefId))||p.candidates.some(x=>!refs.includes(x.foodRefId)))throw Error("UNKNOWN_OR_DUPLICATE_REFERENCE");
  if(p.observations.some(x=>x.mediaId!==null&&!mediaIds.includes(x.mediaId))||p.labelFields.some(x=>!mediaIds.includes(x.mediaId)||x.uncertain&&x.value!==null||x.basis==="unknown"&&x.value!==null))throw Error("UNVERIFIED_MEDIA_OR_FIELD");
  if(kind==="interpret_text"&&(p.labelFields.length||p.observations.some(o=>o.mediaId!==null||["visible_food","image_role","label_text"].includes(o.kind))))throw Error("TEXT_ONLY_RESULT");
+ if(kind==="recognize_food"&&(p.labelFields.length||p.candidates.some(c=>c.portionBasisHint!=="")||p.observations.some(o=>o.mediaId===null||!["visible_food","image_role","uncertain"].includes(o.kind))||(p.status!=="failed"&&(p.status!=="partial"||p.intent!=="ambiguous"))))throw Error("UNVERIFIED_VISUAL_RESULT");
  if(p.questions.length>remaining||!unique(p.questions.map(x=>x.questionKey))||p.questions.some(x=>asked.includes(x.questionKey)||!(QUESTION_KEYS as readonly string[]).includes(x.questionKey)))throw Error("QUESTION_BUDGET");
  if(p.status==="failed"&&(p.candidates.length||p.questions.length||p.labelFields.length||p.observations.length))throw Error("FAILED_HAS_PROPOSAL");
  return p;

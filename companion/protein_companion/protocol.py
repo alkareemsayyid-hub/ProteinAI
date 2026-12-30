@@ -61,6 +61,7 @@ def validate_job(j,at=None):
     if p["kind"]=="interpret_text":
         if not p["text"].strip() or p["media"]: raise ValueError("INVALID_TEXT_JOB")
     elif not p["media"]: raise ValueError("MEDIA_REQUIRED")
+    if p["kind"]=="recognize_food" and (p["text"]!="" or not refs or p["media"][0]["role"]!="main" or any(m["role"]!="angle" for m in p["media"][1:])):raise ValueError("INVALID_VISUAL_JOB")
     for m in p["media"]:
         window(m["createdAt"],m["expiresAt"],at)
         data=base64.b64decode(m["contentB64"],validate=True)
@@ -86,6 +87,7 @@ def validate_proposal(p,j):
     if len(questions)>payload["remainingQuestions"] or not distinct(questions) or not set(questions)<=QUESTIONS.keys() or set(questions)&asked_keys(j): raise ValueError("QUESTION_BUDGET")
     if any(x["mediaId"] is not None and x["mediaId"] not in mids for x in p["observations"]) or any(x["mediaId"] not in mids or (x["uncertain"] or x["basis"]=="unknown") and x["value"] is not None for x in p["labelFields"]): raise ValueError("UNVERIFIED_MEDIA")
     if payload["kind"]=="interpret_text" and (p["labelFields"] or any(x["mediaId"] is not None or x["kind"] in ("visible_food","image_role","label_text") for x in p["observations"])): raise ValueError("TEXT_ONLY_RESULT")
+    if payload["kind"]=="recognize_food" and (p["labelFields"] or any(x["portionBasisHint"] for x in p["candidates"]) or any(o["mediaId"] is None or o["kind"] not in ("visible_food","image_role","uncertain") for o in p["observations"]) or p["status"]!="failed" and (p["status"]!="partial" or p["intent"]!="ambiguous")):raise ValueError("UNVERIFIED_VISUAL_RESULT")
     if p["status"]=="failed" and any(p[k] for k in ("candidates","questions","observations","labelFields")): raise ValueError("FAILED_HAS_PROPOSAL")
     return p
 def b64(b): return base64.urlsafe_b64encode(b).decode().rstrip("=")

@@ -1,6 +1,8 @@
 import argparse, getpass, hashlib, json, math, os, platform, statistics, sys, time, uuid
 from pathlib import Path
 from .adapter import LocalServer, ModelUnavailable, load_config, failed, PROMPT_VERSION
+from .vision import VISION_PROMPT_VERSION
+from .vision_benchmark import benchmark_vision
 from .protocol import (canonical, digest, encrypt, identity, now_ms, read_encrypted, stamp, validate_job,
     validate_proposal, shape, window, write_encrypted, TTL_MS)
 
@@ -8,7 +10,7 @@ def make_result(job,proposal,config,ms):
     validate_proposal(proposal,job)
     result={**identity(job),"type":"result","runtime":"llama.cpp CPU" if config else "unavailable",
       "modelId":config["modelId"] if config else "unavailable","modelRevision":config["modelRevision"] if config else "unavailable",
-      "promptVersion":PROMPT_VERSION,"durationMs":min(ms,86400000),"proposal":proposal}
+      "promptVersion":VISION_PROMPT_VERSION if job["payload"]["kind"]=="recognize_food" else PROMPT_VERSION,"durationMs":min(ms,86400000),"proposal":proposal}
     window(job["createdAt"],job["expiresAt"]);return shape("result",result)
 
 def process(args):
@@ -19,7 +21,7 @@ def process(args):
     start=time.monotonic();cfg=None
     if not getattr(args,"experimental",False):
         proposal=failed("Model belum lolos validasi akurasi. Gunakan jurnal/OCR atau jalankan --experimental hanya untuk pengujian manual.")
-    elif job["payload"]["kind"]!="interpret_text":
+    elif job["payload"]["kind"] not in ("interpret_text","recognize_food"):
         proposal=failed("Jenis pekerjaan belum didukung. Gunakan OCR atau masukan manual.")
     else:
         try:
@@ -52,7 +54,9 @@ def doctor(args):
     if memory: print("RAM total/available GiB:",round(memory[0]/2**30,2),"/",round(memory[1]/2**30,2))
     else: print("RAM availability not measured on this OS.")
     print("Model & executable SHA-256 verified. Model:",c["modelId"],"| revision:",c["modelRevision"])
-    if args.inference:
+    if args.inference and "mmprojPath" in c:
+        print("Gunakan benchmark-vision dengan gambar uji publik untuk konfigurasi visual.")
+    elif args.inference:
         example={"caseId":"doctor","text":"Gw makan nasi putih.","expectedIntent":"consume","refs":[{"foodRefId":"fdc-test","displayName":"Nasi putih matang","sourceVersion":"synthetic","condition":"matang"}],"expectedRefs":["fdc-test"]}
         job=case_job(example)
         with LocalServer(c) as engine: result=engine.infer(job)
@@ -117,8 +121,9 @@ def main():
     a=sub.add_parser("doctor");a.add_argument("--inference",action="store_true")
     a=sub.add_parser("process");a.add_argument("input");a.add_argument("--output");a.add_argument("--experimental",action="store_true",help="Explicit opt-in to unqualified model; proposals only")
     a=sub.add_parser("benchmark");a.add_argument("fixtures");a.add_argument("--limit",type=int,default=30,choices=range(1,1001));a.add_argument("--output");a.add_argument("--case-id",action="append",help="Select named synthetic cases (repeatable, retains fixture order)")
+    a=sub.add_parser("benchmark-vision");a.add_argument("fixtures");a.add_argument("--image-dir",required=True);a.add_argument("--output")
     args=p.parse_args()
-    try: {"doctor":doctor,"process":process,"benchmark":benchmark}[args.command](args)
+    try: {"doctor":doctor,"process":process,"benchmark":benchmark,"benchmark-vision":benchmark_vision}[args.command](args)
     except KeyboardInterrupt:print("Dibatalkan.",file=sys.stderr);return 130
     except Exception as e:
         safe={"OUTPUT_EXISTS","FILE_TOO_LARGE","AUTHENTICATION_FAILED","EXPIRED_OR_INVALID_TIME","SCHEMA_INVALID","HASH_MISMATCH","LOCAL_FILE_MISSING","FILE_HASH_MISMATCH","INVALID_GGUF","ENGINE_START_FAILED","ENGINE_START_TIMEOUT","INVALID_RUNTIME_CONFIG","INVALID_LOCAL_CONFIG","INVALID_PASSPHRASE"}

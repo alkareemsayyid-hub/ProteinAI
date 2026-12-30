@@ -31,3 +31,17 @@ test("local text candidates use full token aliases and never assume portions",()
  assert.ok(suggestCatalogFromText("ketoprak").length===0);assert.equal(suggestCatalogFromText("Gw tahu jadwal rapat.").length,0);assert.ok(suggestCatalogFromText("tahu goreng").some(x=>x.food.id==="fdc-172451"));
  assert.equal(new Set(ids).size,ids.length);assert.ok(matched.every(x=>catalogItem(x.food,"test").amount===""));
 });
+
+import {PORTION_DATA} from "../src/portion-data.ts";
+import {portionInGrams,portionOptions,portionNote} from "../src/portions.ts";
+test("source portions: USDA rows, explicit count, no guessed unit or weight",()=>{
+ assert.equal(PORTION_DATA.length,146);assert.equal(new Set(PORTION_DATA.map(x=>x.foodRefId)).size,49);
+ assert.equal(portionInGrams("fdc-169757","85462","1").amount,"158");
+ const half=portionInGrams("fdc-169757","85462","0,5");assert.equal(half.amount,"79");assert.deepEqual(half.source,{kind:"household",id:"85462",count:"0.5"});
+ assert.equal(portionInGrams("fdc-171015","87774","2").amount,"27.2");assert.equal(portionOptions("missing").length,0);
+ assert.throws(()=>portionInGrams("fdc-169757","87774","1"));assert.throws(()=>portionInGrams("fdc-169757","85462","-1"));assert.throws(()=>portionInGrams("fdc-169757","85462","0"));
+ const i=catalogItem(searchCatalog("nasi putih")[0],"rice");
+ const m:MealInput={name:"Porsi uji",date:"2026-12-29",time:"12:00",category:"auto",note:"",drink:null,items:[{...i,amount:half.amount,portionSource:half.source}]};
+ const valid=validateMeal(m);assert.deepEqual(valid.items[0].portionSource,half.source);assert.equal(format(mealSummary([valid],"energy").value!,1),"102.7");assert.equal(mealSummary([valid],"addedSugar").state,"unknown");assert.equal(snapshot(valid.items[0],"energy").evidence,"estimated");assert.match(portionNote("fdc-169757",half.source),/85462/);
+ assert.throws(()=>validateMeal({...m,items:[{...m.items[0],amount:"80"}]}));
+});
