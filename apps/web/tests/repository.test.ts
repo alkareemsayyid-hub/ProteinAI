@@ -167,3 +167,19 @@ test("weekly water excludes other drinks, incomplete volumes and empty dates",()
   const w=weeklyInsights(data,weeklyDays[0],"water")[0];
   assert.equal(w.count,1);assert.equal(format(w.mean!,0),"500");
 });
+
+test("mixed legacy and projected rows preserve values through edit and restore",()=>fixture(async d=>{
+  const a=await saveMeal(meal,"first",undefined,d);
+  await saveMeal(meal,"second",undefined,d);
+  await d.items.where("mealId").equals(a.resultId).modify(row=>{
+    Reflect.deleteProperty(row,"sourceValues");
+  });
+  const total=async()=>format(mealSummary((await readAll(d)).meals,"energy").value!,0);
+  assert.equal(await total(),"480");
+  await saveMeal({...meal,items:[{...meal.items[0],amount:"1"}]},"edit",{id:a.resultId,revision:1},d);
+  assert.equal(await total(),"400");
+  const backup=await exportJournal(d);
+  assert.ok(!JSON.stringify(backup).includes("sourceValues"));
+  await restoreJournal(backup,d);
+  assert.equal(await total(),"400");
+}));
