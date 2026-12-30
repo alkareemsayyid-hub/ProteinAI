@@ -56,3 +56,7 @@ Open **Coach Sein → AI Companion**, **Data dan privasi → AI Companion** or a
 ### Phase 05B.2R: reliability refinement
 
 The companion now suggests matching catalog terms from typed text locally, with explicit selection. The v2 model prompt uses small indexed outputs and deterministic clarification rules; the model remains experimental, with no automatic nutrition estimates or journal changes. See [integration and benchmark notes](docs/PHASE-05B.2R.md).
+
+### Phase 05B.3: visual food intelligence (experimental)
+
+Saved food/check detail offers **Analisis foto via laptop**. Select up to five same-meal angles and catalog candidates; only selected images are exported in the encrypted local packet. Importing an AI proposal never updates the journal; manually review the candidates and enter the portion. The catalog also offers source-backed household weight estimates for matching measures (146 USDA references). The initial visual model failed semantic evaluation and is not approved or required. See [Phase 05B.3](docs/PHASE-05B.3.md).

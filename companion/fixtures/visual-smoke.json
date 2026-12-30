@@ -1,0 +1,236 @@
+[
+  {
+    "caseId": "rice",
+    "images": [
+      "rice.jpg"
+    ],
+    "refs": [
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-171688",
+        "displayName": "Apel segar dengan kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, dengan kulit"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-169757"
+    ]
+  },
+  {
+    "caseId": "banana",
+    "images": [
+      "banana.jpg"
+    ],
+    "refs": [
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-171688",
+        "displayName": "Apel segar dengan kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, dengan kulit"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-173944"
+    ]
+  },
+  {
+    "caseId": "apple",
+    "images": [
+      "apple.jpg"
+    ],
+    "refs": [
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-171688",
+        "displayName": "Apel segar dengan kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, dengan kulit"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-171688"
+    ]
+  },
+  {
+    "caseId": "blank",
+    "images": [
+      "synthetic-blank"
+    ],
+    "refs": [
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-171688",
+        "displayName": "Apel segar dengan kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, dengan kulit"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      }
+    ],
+    "expectedRefs": []
+  },
+  {
+    "caseId": "same-rice-two-views",
+    "images": [
+      "rice.jpg",
+      "rice.jpg"
+    ],
+    "refs": [
+      {
+        "foodRefId": "fdc-173424",
+        "displayName": "Telur rebus utuh",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, bagian dapat dimakan"
+      },
+      {
+        "foodRefId": "fdc-169757",
+        "displayName": "Nasi putih matang tanpa garam",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang, long-grain tidak diperkaya, tanpa garam"
+      },
+      {
+        "foodRefId": "fdc-171688",
+        "displayName": "Apel segar dengan kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, dengan kulit"
+      },
+      {
+        "foodRefId": "fdc-172467",
+        "displayName": "Tempe matang",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Matang; bukan tempe goreng bersalut"
+      },
+      {
+        "foodRefId": "fdc-173944",
+        "displayName": "Pisang segar",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Mentah/segar, bagian termakan"
+      },
+      {
+        "foodRefId": "fdc-171477",
+        "displayName": "Dada ayam panggang tanpa kulit",
+        "sourceVersion": "USDA FDC SR Legacy 2018-04",
+        "condition": "Panggang, daging saja tanpa tulang/kulit"
+      }
+    ],
+    "expectedRefs": [
+      "fdc-169757"
+    ]
+  }
+]

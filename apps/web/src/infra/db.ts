@@ -105,6 +105,16 @@ export async function saveAnalysis(input:MealInput,opId:string,d=db,draftOwner?:
     const id=uuid();await d.analyses.add({id,revision:1,draft:valid,createdAt:now()});if(draftOwner)await moveMedia(d,"draft",draftOwner,"analysis",id);return {resultId:id,revision:1};
   });
 }
+export async function updateAnalysis(id:string,revision:number,input:MealInput,opId:string,d=db){
+ const valid=validateMeal(input);
+ return operation(d,opId,{kind:"edit-analysis",id,revision,valid},async()=>{
+  const prior=await d.analyses.get(id);
+  if(!prior||prior.revision!==revision||prior.convertedMealId)throw Error("Cek gizi berubah atau sudah dicatat.");
+  await invalidateJobs(d,"analysis",id);
+  await d.analyses.update(id,{draft:valid,revision:revision+1});
+  return {resultId:id,revision:revision+1};
+ });
+}
 export async function convertAnalysis(id:string,revision:number,input:MealInput,opId:string,d=db){
   const valid=validateMeal(input);
   return operation(d,opId,{kind:"convert",id,revision,valid},async()=>{
@@ -212,7 +222,11 @@ export async function addMedia(ownerId:string,role:MediaRow["role"],blob:Blob,d=
 async function moveMedia(d:ProteinDB,from:MediaRow["ownerType"],ownerId:string,to:MediaRow["ownerType"],newOwner:string){
   await purgeMedia(d);await d.media.where("[ownerType+ownerId]").equals([from,ownerId]).modify({ownerType:to,ownerId:newOwner});
 }
-export async function removeMedia(id:string,d=db){await d.media.delete(id);}
+export async function removeMedia(id:string,d=db){await d.transaction("rw",[d.media,d.jobs],async()=>{
+ const row=await d.media.get(id);if(!row)return;
+ if(row.ownerType!=="draft")await d.jobs.where("[ownerType+ownerId]").equals([row.ownerType,row.ownerId]).filter(j=>j.mediaIds.includes(id)&&["pending","proposed","failed"].includes(j.state)).modify(j=>{j.state="stale";delete j.result;});
+ await d.media.delete(id);
+});}
 
 async function invalidateJobs(d:ProteinDB,ownerType:OwnerType,ownerId:string){
  await d.jobs.where("[ownerType+ownerId]").equals([ownerType,ownerId]).filter(j=>j.state==="pending"||j.state==="proposed"||j.state==="failed").modify(j=>{j.state="stale";delete j.result;});

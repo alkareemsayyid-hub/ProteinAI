@@ -14,14 +14,17 @@ def load_config(path):
     if len(data)>32768: raise ModelUnavailable("CONFIG_TOO_LARGE")
     c=json.loads(data)
     required={"serverPath","serverSha256","modelPath","modelSha256","modelId","modelRevision"}
-    if not isinstance(c,dict) or not required<=c.keys() or not set(c)<=required|{"threads","contextSize","timeoutSeconds"}: raise ModelUnavailable("INVALID_LOCAL_CONFIG")
-    for k in ("serverPath","modelPath"):
+    if not isinstance(c,dict) or not required<=c.keys() or not set(c)<=required|{"threads","contextSize","timeoutSeconds","mmprojPath","mmprojSha256"}: raise ModelUnavailable("INVALID_LOCAL_CONFIG")
+    if ("mmprojPath" in c)!=("mmprojSha256" in c):raise ModelUnavailable("INVALID_LOCAL_CONFIG")
+    paths=("serverPath","modelPath")+(("mmprojPath",) if "mmprojPath" in c else ())
+    for k in paths:
         if not isinstance(c[k],str) or not Path(c[k]).is_file(): raise ModelUnavailable("LOCAL_FILE_MISSING")
         c[k]=str(Path(c[k]).resolve(strict=True))
-    for k in ("serverSha256","modelSha256"):
+    for k in tuple(k.replace("Path","Sha256") for k in paths):
         if not isinstance(c[k],str) or not re.fullmatch(r"[a-f0-9]{64}",c[k]) or hash_file(c[k.replace("Sha256","Path")])!=c[k]: raise ModelUnavailable("FILE_HASH_MISMATCH")
-    with open(c["modelPath"],"rb") as f:
-        if f.read(4)!=b"GGUF": raise ModelUnavailable("INVALID_GGUF")
+    for k in paths[1:]:
+        with open(c[k],"rb") as f:
+            if f.read(4)!=b"GGUF": raise ModelUnavailable("INVALID_GGUF")
     for k in ("modelId","modelRevision"):
         if not isinstance(c[k],str) or not 1<=len(c[k])<=160: raise ModelUnavailable("INVALID_MODEL_ID")
     for k,default,low,high in (("threads",4,1,12),("contextSize",4096,2048,8192),("timeoutSeconds",90,10,180)):
@@ -93,7 +96,8 @@ class LocalServer:
         # Socket is released just before spawn; random API token prevents accepting another local service.
         with socket.socket() as s: s.bind(("127.0.0.1",0)); self.port=s.getsockname()[1]
         args=[self.c["serverPath"],"-m",self.c["modelPath"],"--host","127.0.0.1","--port",str(self.port),"--api-key",self.token,
-          "--n-gpu-layers","0","--threads",str(self.c["threads"]),"--ctx-size",str(self.c["contextSize"]),"--parallel","1","--no-webui","--log-disable","--jinja"]
+          "--n-gpu-layers","0","--threads",str(self.c["threads"]),"--ctx-size",str(self.c["contextSize"]),"--parallel","1","--no-webui","--log-disable","--jinja","--no-mmproj-auto"]
+        if "mmprojPath" in self.c:args.extend(["--mmproj",self.c["mmprojPath"],"--no-mmproj-offload"])
         # Never pass user text via process args or temporary file; disable inherited proxies and HF credentials.
         env={k:v for k,v in os.environ.items() if not k.upper().startswith(("LLAMA_","GGML_","HF_")) and not any(x in k.upper() for x in ("PROXY","HUGGING_FACE","OPENAI_API_KEY"))}
         try:
@@ -122,17 +126,26 @@ class LocalServer:
             if response.status!=200 or len(body)>1024*1024: raise ValueError("ENGINE_RESPONSE_INVALID")
             return json.loads(body.decode())
         finally:conn.close()
-    def infer(self,job):
+    def complete(self,messages,schema,job,max_tokens=128):
         window(job["createdAt"],job["expiresAt"])
-        if job["payload"]["kind"]!="interpret_text": return failed("Model visual belum diaktifkan; gunakan OCR lokal atau input manual.")
-        timeout=min(self.c["timeoutSeconds"],max(1,(time_remaining(job))))
-        result=self.request("POST","/v1/chat/completions",{"messages":build_prompt(job),"temperature":0,"max_tokens":128,"stream":False,"response_format":{"type":"json_schema","json_schema":{"name":"classification","strict":True,"schema":compact_schema(job)}},"chat_template_kwargs":{"enable_thinking":False}},timeout)
+        timeout=min(self.c["timeoutSeconds"],max(1,time_remaining(job)))
+        data={"messages":messages,"temperature":0,"max_tokens":max_tokens,"stream":False,"response_format":{"type":"json_schema","json_schema":{"name":"classification","strict":True,"schema":schema}},"chat_template_kwargs":{"enable_thinking":False}}
+        result=self.request("POST","/v1/chat/completions",data,timeout)
         if self.child.poll() is not None:raise ModelUnavailable("ENGINE_EXITED")
         choice=result["choices"][0]
         if choice.get("finish_reason")!="stop":raise ValueError("MODEL_OUTPUT_INCOMPLETE")
         message=choice["message"]["content"]
         if not isinstance(message,str) or len(message)>8192:raise ValueError("MODEL_SCHEMA_INVALID")
-        return normalize_output(parse(message),job)
+        return parse(message)
+    def infer(self,job):
+        kind=job["payload"]["kind"]
+        if kind=="recognize_food":
+            if "mmprojPath" not in self.c:return failed("Konfigurasi model visual belum tersedia; gunakan katalog atau input manual.")
+            from .vision import visual_messages,visual_schema,normalize_visual
+            outputs=[self.complete(visual_messages(job,m),visual_schema(job),job) for m in job["payload"]["media"]]
+            return normalize_visual(outputs,job)
+        if kind!="interpret_text" or "mmprojPath" in self.c:return failed("Gunakan konfigurasi yang sesuai dengan jenis pekerjaan.")
+        return normalize_output(self.complete(build_prompt(job),compact_schema(job),job),job)
 def time_remaining(job):
     from .protocol import ms,now_ms
     return (ms(job["expiresAt"])-now_ms())/1000
