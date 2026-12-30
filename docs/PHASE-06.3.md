@@ -1,6 +1,6 @@
 # Protein AI · 0.3.0-rc.1
 
-Internal release candidate. Publication status **HOLD**. Branch `rc/0.3.0-rc.1` derives from the head of PR #12 (0be857d614542b4dc4f34e92db03341f7d06fe9a). At consolidation, that commit was 29 commits ahead of main (59cc88165d8f5805fc51f0571b4d80d94628bdc3), zero behind. PRs #7–#12 preserve the implementation history. The consolidated draft PR targets main directly. Review that PR as a single integration unit. Do not also merge the stacked PRs independently. After an authorized merge, confirm ancestry before closing redundant PRs. No branches are deleted here.
+Internal release candidate. Publication status **HOLD**. Branch `rc/0.3.0-rc.1` derives from the head of PR #12 (0be857d614542b4dc4f34e92db03341f7d06fe9a). At consolidation, that commit was 29 commits ahead of main (59cc88165d8f5805fc51f0571b4d80d94628bdc3), zero behind. PRs #7–#12 preserve the implementation history. The consolidated draft PR #13 targets main directly. Review that PR as a single integration unit. Do not also merge the stacked PRs independently. After an authorized merge, confirm ancestry before closing redundant PRs. No branches are deleted here.
 
 ## Build locally from the reviewed candidate
 
@@ -26,7 +26,7 @@ Local staging lives in the ignored directory `private-data/candidates/0.3.0-rc.1
 
 ## Verified local package
 
-Bundle SHA-256: `85dc17f5491cc4424ae476edc099c3dba01c14c43f4fa724dff6ceb362f9faac` (28 files, 12,850,097 bytes). Package was built from available installed dependencies. Candidate staging, repeated verification, tamper rejection, invalid worksheet rejection, production TypeScript/Vite build, 73 Node tests and 14 Python tests passed. Previous PR #12 had 21 browser tests passing, with open p95 885 ms and save p95 559 ms. Those results apply to that prior build. In this environment clean offline npm ci failed because the registry cache was incomplete and Playwright could not launch because the executable was absent. New browser and upgrade tests remain unexecuted. No claim of passing physical device checks.
+Bundle SHA-256: `85dc17f5491cc4424ae476edc099c3dba01c14c43f4fa724dff6ceb362f9faac` (28 files, 12,850,097 bytes). Package was initially built from installed dependencies. A separate clean npm ci against the locked registry dependencies succeeded after the offline cache miss. The clean production build reproduced the same bundle SHA-256. Direct Playwright download failed, but a temporary pinned Chromium 158.0.8127.0 binary was recovered via the npm package @sparticuz/chromium@158.0.1 (not an application dependency). The release-check runner passed all 73 Node tests, 14 Python tests, 21 browser tests and the candidate packaging test. The independent same-origin upgrade smoke passed from the previous Phase 06.2 build, preserving 500 ml synthetic water and opening offline with the new version. Warm offline p95: 809 ms open and 573 ms save, 30 repetitions each with 1,000 new-format synthetic meals. These are Linux results. No claim of passing physical device checks.
 
 ## Upgrade check
 
@@ -49,7 +49,7 @@ Check HTTPS, expected `release.json` version, CSP and response headers, hashed a
 ## Remaining release gates
 
 - Review consolidation and merge with owner direction. Recheck final main head and build.
-- Clean installation against locked dependencies, full browser regression and same-origin upgrade.
+- Repeat clean build, browser suite and upgrade after an authorized merge if final integrated assets differ.
 - Current Infinix/Windows worksheets, actual OCR timing, accessibility and storage pressure.
 - Runtime notices/license review and host smoke. Experimental Companion remains manually controlled. Do not market automated visual estimates as validated.
 - Explicit decision to publish. No deployment, paid service, public data upload, or automatic tag/release created during this phase.
