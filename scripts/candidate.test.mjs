@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,cpSync,writeFileSync,readFileSync,rmSync,mkdirSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join,resolve} from "node:path";
+import {spawnSync} from "node:child_process";
+const root=resolve(".");
+const version=JSON.parse(readFileSync("package.json","utf8")).version;
+test("candidate staging and device evidence fail closed",()=>{
+  const temp=mkdtempSync(join(tmpdir(),"protein-rc-"));
+  const run=(args)=>spawnSync(process.execPath,[join(root,"scripts/candidate.mjs"),...args],{cwd:temp,encoding:"utf8"});
+  const success=args=>{const r=run(args);assert.equal(r.status,0,r.stderr);return r.stdout;};
+  const failure=args=>assert.notEqual(run(args).status,0);
+  try{
+    mkdirSync(join(temp,"apps/web"),{recursive:true});
+    mkdirSync(join(temp,"scripts"));
+    cpSync("package.json",join(temp,"package.json"));
+    cpSync("scripts/device-results.mjs",join(temp,"scripts/device-results.mjs"));
+    cpSync("apps/web/dist",join(temp,"apps/web/dist"),{recursive:true});
+    success(["stage"]);success(["stage"]);success(["verify"]);
+    const candidate=join(temp,"private-data/candidates",version);
+    const meta=JSON.parse(readFileSync(join(candidate,"manifest.json"),"utf8"));
+    const worksheet={
+      bundleSha256:meta.bundleSha256,device:"Windows QA synthetic",os:"Windows 11",browserVersion:"synthetic",
+      syntheticMeals:1000,
+      checks:Object.fromEntries(["offlineRestart","keyboard","screenReader","rotation","backupRestore","updatePreservesHistory","cameraDenied","noExternalRequests"].map(k=>[k,true])),
+      timings:{openMs:Array(30).fill(500),saveMs:Array(30).fill(500),heavyStatusMs:Array(30).fill(500)}
+    };
+    const win=join(temp,"w.json"),phone=join(temp,"p.json");
+    writeFileSync(win,JSON.stringify(worksheet));
+    writeFileSync(phone,JSON.stringify({...worksheet,device:"Infinix Note 30 synthetic",os:"Android synthetic"}));
+    success(["devices",win,phone]);
+    failure(["devices",win,win]);
+    writeFileSync(phone,JSON.stringify({...worksheet,device:"Infinix Note 30 synthetic",os:"Android synthetic",bundleSha256:"0".repeat(64)}));
+    failure(["devices",win,phone]);
+    const bad=join(temp,"apps/web/dist/private.txt");
+    writeFileSync(bad,"synthetic disallowed asset");
+    failure(["stage"]);rmSync(bad);
+    const changed=join(candidate,"site/index.html");
+    writeFileSync(changed,readFileSync(changed,"utf8")+"changed");
+    failure(["verify"]);
+  }finally{rmSync(temp,{recursive:true,force:true});}
+});

@@ -1,6 +1,10 @@
-# Protein AI — v0.2.0
+# Protein AI — v0.3.0-rc.1
 
-Personal nutrition and hypertrophy journal, mobile-first and local-first. This branch implements the Phase 05A foundation and manual Core Nutrition Journal (Phase 05A.2). It is **not** a complete P0 release: image recognition, OCR, real AI chat, and physical device QA are still pending.
+Personal nutrition and hypertrophy journal, mobile-first and local-first. This is the integrated internal release candidate through Phase 06.3. The source branch is proposed for consolidation into main. Automated clean-build and browser regression passed in Linux. Public release is pending review, physical device tests, runtime notices and model qualification.
+
+- [Release candidate & deployment preparation](docs/PHASE-06.3.md)
+- [Physical device QA](docs/PHASE-06.2.md)
+- [Performance and integration evidence](docs/PHASE-06.md)
 
 ## Development
 
@@ -19,7 +23,7 @@ npm run build
 npm run preview --workspace @protein-ai/web
 ```
 
-Open the preview from localhost. For phone installation use a reviewed HTTPS static deployment in Phase 07; plain HTTP LAN origins do not offer all required browser capabilities. First load and service worker activation are required before offline use. The journal is stored per browser/device/origin, not synchronized.
+Open the preview from localhost. For phone installation use the device QA instructions or an approved HTTPS static deployment in Phase 07. Plain HTTP LAN origins do not offer all required browser capabilities. First load and service worker activation are required before offline use. The journal is stored per browser/device/origin, not synchronized.
 
 ### End-to-end tests
 
@@ -39,11 +43,12 @@ An existing Chrome/Chromium executable can be supplied through `CHROMIUM_PATH`. 
 - Dexie/IndexedDB transactions, idempotent operation receipts, revision guards, atomic conversion, history.
 - PWA manifest and versioned precache for static assets; local journal available without a connection after initialization.
 - Encrypted backup export and restore preview; explicit replacement, no plaintext backup; storage persistence status.
-- Rule-based Coach Sein summary grounded in data (not LLM chat).
+- Rule-based Coach Sein chat, explicit preferences, active in-app reminders, daily review and weekly trends grounded in local journal data.
+- Source-backed catalog, manual portions, mixed-dish worksheet, local OCR and experimental encrypted laptop Companion.
 
 ## Important limitations
 
-This is a private-development build. No personal records in the repository. Browser storage is not the same as encrypted disk storage; use device screen lock and encrypted backups. The app-level PIN/vault, full profile eligibility UI, automatic target suggestions, photo retention, local nutrition catalog, reminders, actual AI/OCR, paired transport, and production hardening are not implemented. No diagnosis, compensation, or automatic calorie adjustment. See [implementation notes](docs/IMPLEMENTATION.md) for validation and traceability.
+This is an internal candidate. No personal records in the repository. Browser storage can be cleared and is not an encrypted vault. Use device screen lock and encrypted backups. Free-form AI conversation, app-level PIN, automatic target suggestions and direct paired transport are unfinished. OCR requires user review, and visual model qualification has failed its initial benchmark. No automatic journal writes from AI proposals. No diagnosis, compensation, or automatic calorie adjustment. See [implementation notes](docs/IMPLEMENTATION.md) and the phase-specific notes below.
 
 ### Phase 05B.1: catalog and label OCR
 

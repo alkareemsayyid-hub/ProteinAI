@@ -4,12 +4,15 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 export default defineConfig({
   base:"./",
+  build:{rollupOptions:{output:{manualChunks:{ui:["react","react-dom/client"],database:["dexie"]}}}},
   preview:{headers:{"Content-Security-Policy":"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"}},
   plugins:[{
     name:"protein-static-offline-shell",
     apply:"build",
     closeBundle(){
       const dir=resolve("dist");
+      const version=JSON.parse(readFileSync(resolve("../../package.json"),"utf8")).version;
+      writeFileSync(resolve(dir,"release.json"),JSON.stringify({version,channel:"candidate"})+"\n");
       const paths=readdirSync(dir,{recursive:true,withFileTypes:true}).filter(e=>e.isFile()).map(e=>resolve(e.parentPath,e.name).slice(dir.length+1).replaceAll("\\","/")).filter(p=>p!=="sw.js"&&p!=="_headers").sort();
       const sha=createHash("sha256");for(const p of paths)sha.update(p).update(readFileSync(resolve(dir,p)));
       const cache="protein-shell-"+sha.digest("hex").slice(0,16);

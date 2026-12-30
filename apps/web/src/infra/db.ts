@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import { assertDate, CODES, snapshot, validateMeal, validateDrink, validateTarget, type AnalysisRecord, type DrinkInput, type DrinkRecord, type ItemRow, type MealHead, type MealInput, type MealRecord, type NutrientRow, type Review, type TargetInput, type TargetRecord } from "../../../../packages/domain/src/journal.ts";
+import { scheduleParts, assertDate, CODES, snapshot, validateMeal, validateDrink, validateTarget, type AnalysisRecord, type DrinkInput, type DrinkRecord, type ItemRow, type MealHead, type MealInput, type MealRecord, type NutrientRow, type Review, type TargetInput, type TargetRecord } from "../../../../packages/domain/src/journal.ts";
 import { mealCategory } from "../../../../packages/domain/src/time.ts";
 
 import { QUESTION_KEYS, type Identity, type JobPayload, type Result, type OwnerType } from "../../../../packages/contracts/companion.ts";
@@ -53,7 +53,11 @@ async function replaceItems(d:ProteinDB,mealId:string,items:MealInput["items"]){
     const {values,...rest}=i;
     // Namespaced IDs avoid collisions across distinct meals (including converted analyses).
     const itemId=mealId+"_"+i.id;
-    await d.items.add({...rest,id:itemId,mealId,position});
+    // Same transaction as the audit snapshots. All edits replace the whole row.
+    const projected={...rest,id:itemId,mealId,position,sourceValues:Object.fromEntries(
+      CODES.flatMap(code=>{const v=snapshot(i,code).sourceValue;return v===null?[]:[[code,v]];})
+    )};
+    await d.items.add(projected);
     await d.nutrientValues.bulkAdd(CODES.map(code=>({id:itemId+"_"+code,mealId,itemId,code,snapshot:snapshot(i,code)})));
   }
 }
@@ -66,12 +70,14 @@ async function writeMeal(d:ProteinDB,input:MealInput,id:string,revision:number,c
   if(input.drink)await d.drinks.add({id:"drink_"+id,mealId:id,revision,date:input.date,time:input.time,name:input.name,...input.drink});
   return {resultId:id,revision};
 }
-function hydrateMeals(heads:MealHead[],rows:ItemRow[],nutrients:NutrientRow[]):MealRecord[]{
-  const byMeal=new Map<string,ItemRow[]>(),byItem=new Map<string,NutrientRow[]>();
+type ProjectedItem=ItemRow&{sourceValues?:MealInput["items"][number]["values"]};
+function hydrateMeals(heads:MealHead[],rows:ProjectedItem[],nutrients:NutrientRow[]):MealRecord[]{
+  const byMeal=new Map<string,ProjectedItem[]>(),byItem=new Map<string,NutrientRow[]>();
   for(const i of rows){const list=byMeal.get(i.mealId)??[];list.push(i);byMeal.set(i.mealId,list);}
   for(const n of nutrients){const list=byItem.get(n.itemId)??[];list.push(n);byItem.set(n.itemId,list);}
   return heads.map(head=>({...head,items:(byMeal.get(head.id)??[]).sort((a,b)=>a.position-b.position).map(row=>{
-    const {mealId,id,position,...i}=row;
+    const {mealId,id,position,sourceValues,...i}=row;
+    if(sourceValues)return {...i,id:id.slice(head.id.length+1),values:sourceValues};
     const values:MealInput["items"][number]["values"]={};
     for(const n of byItem.get(id)??[])if(n.snapshot.sourceValue!==null)values[n.code]=n.snapshot.sourceValue;
     return {...i,id:id.slice(head.id.length+1),values};
@@ -79,7 +85,9 @@ function hydrateMeals(heads:MealHead[],rows:ItemRow[],nutrients:NutrientRow[]):M
 }
 export async function readAll(d=db){
   return d.transaction("r",[...transactionTables(d),d.settings],async()=>{
-    const [heads,rows,nutrients,drinks,targets,reviews,analyses,settings]=await Promise.all([d.meals.toArray(),d.items.toArray(),d.nutrientValues.toArray(),d.drinks.toArray(),d.targets.toArray(),d.dayReviews.toArray(),d.analyses.toArray(),d.settings.toArray()]);
+    const [heads,rows,drinks,targets,reviews,analyses,settings]=await Promise.all([d.meals.toArray(),d.items.toArray(),d.drinks.toArray(),d.targets.toArray(),d.dayReviews.toArray(),d.analyses.toArray(),d.settings.toArray()]);
+    // Old journals retain their original snapshot read path until rewritten.
+    const nutrients=rows.some((r:ProjectedItem)=>!r.sourceValues)?await d.nutrientValues.toArray():[];
     return {meals:hydrateMeals(heads,rows,nutrients),drinks,targets,reviews,analyses,settings};
   });
 }
@@ -154,10 +162,19 @@ export async function setReview(date:string,status:Review,d=db){
   assertDate(date);if(!["complete","partial","unreviewed"].includes(status))throw new Error("Status tidak valid.");
   await d.dayReviews.put({date,status});
 }
+function checkedSetting(key:unknown,value:unknown):Setting {
+  if(typeof value!=="string"||value.length>80)throw new Error("Teks tidak valid.");
+  if(key==="reminder"){scheduleParts(value);return {key,value};}
+  if(key==="pause"&&/^\d{4}-\d{2}-\d{2}\|[0-9]{1,4}$/.test(value)&&Number(value.slice(11))<=1440){assertDate(value.slice(0,10));return {key,value};}
+  if(key==="tumblerMl"&&!/^[1-9][0-9]{0,4}$/.test(value))
+    throw new Error("Pakai angka bulat positif dalam ml, maksimal 5 digit.");
+  if(key==="displayName" || key==="tumblerMl" ||
+     (key==="theme"&&["system","light","dark"].includes(value)) ||
+     (key==="coachDetail"&&value==="yes"))return {key,value};
+  throw new Error("Pengaturan tidak valid.");
+}
 export async function setSetting(key:string,value:string,d=db){
-  if(key==="theme"&&!["system","light","dark"].includes(value))throw new Error("Tema tidak valid.");
-  if(key!=="theme"&&key!=="displayName")throw new Error("Pengaturan tidak valid.");
-  if(value.length>80)throw new Error("Teks terlalu panjang.");await d.settings.put({key,value});
+  await d.settings.put(checkedSetting(key,value));
 }
 
 // The portable backup deliberately excludes transient operations and media/model jobs.
@@ -191,7 +208,7 @@ export function validateBackup(v:unknown):BackupData{
   const analyses=distinct(list(raw.analyses).map(v=>{const r=record(v);return {id:backupId(r.id),revision:revision(r.revision),draft:validateMeal(r.draft as MealInput),createdAt:timestamp(r.createdAt),...(r.convertedMealId===undefined?{}:{convertedMealId:backupId(r.convertedMealId)})};}),x=>x.id);
   if(raw.schemaVersion===1&&[...meals,...analyses.map(a=>a.draft)].some(m=>m.items.some(i=>i.portionSource&&i.portionSource.kind!=="household")))throw Error("Jenis porsi memerlukan cadangan versi 2.");
   const reviews=distinct(list(raw.reviews).map(v=>{const r=record(v),date=assertDate(r.date as string),status=r.status as Review;if(!["complete","partial","unreviewed"].includes(status))throw new Error("Status hari tidak valid.");return {date,status};}),x=>x.date);
-  const settings=distinct(list(raw.settings,10).map(v=>{const r=record(v);if(typeof r.value!=="string"||r.value.length>80||!["theme","displayName"].includes(r.key as string)||(r.key==="theme"&&!["system","light","dark"].includes(r.value)))throw new Error("Pengaturan tidak valid.");return {key:r.key as string,value:r.value};}),x=>x.key);
+  const settings=distinct(list(raw.settings,10).map(v=>{const r=record(v);return checkedSetting(r.key,r.value);}),x=>x.key);
   const tombstones=distinct(list(raw.tombstones).map(v=>{const r=record(v);if(r.kind!=="meal"&&r.kind!=="drink")throw new Error("Jenis penghapusan tidak valid.");return {id:backupId(r.id),kind:r.kind,revision:revision(r.revision),deletedAt:timestamp(r.deletedAt)} as Tombstone;}),x=>x.id);
   if(tombstones.some(t=>t.kind==="meal"?meals.some(m=>m.id===t.id):drinks.some(d=>d.id===t.id)))throw new Error("Data aktif bertentangan dengan riwayat penghapusan.");
   const ownerKeys=new Set([...meals.map(m=>"meal:"+m.id),...analyses.map(a=>"analysis:"+a.id)]);

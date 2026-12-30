@@ -121,3 +121,71 @@ export function progress(value:Rational|null,target:string|undefined) {
   const ratio=Number(value.n)/Number(value.d)/(Number(t.n)/Number(t.d));
   return Number.isFinite(ratio)?Math.max(0,Math.min(100,ratio*100)):null;
 }
+
+// Local wall-clock minutes in Asia/Jakarta. A pause belongs to one journal date.
+export function minutesAt(time:string){
+  mealCategory(time);
+  return Number(time.slice(0,2))*60+Number(time.slice(3));
+}
+export function scheduleParts(value:string){
+  const [kind,at,start,end,...extra]=value.split("|");
+  if(extra.length||!["off","water","review"].includes(kind))throw Error("Jadwal tidak valid.");
+  [at,start,end].forEach(minutesAt);
+  return {kind,at,start,end};
+}
+export function reminderDue(schedule:string,date:string,time:string,pause:string){
+  const {kind,at,start,end}=scheduleParts(schedule);
+  const now=minutesAt(time),a=minutesAt(start),b=minutesAt(end);
+  const quiet=(t:number)=>a<b?t>=a&&t<b:a>b&&(t>=a||t<b);
+  const due=pause.startsWith(date+"|")?Number(pause.split("|")[1]):minutesAt(at);
+  return kind!=="off"&&!quiet(now)&&!quiet(due)&&now>=due&&now<due+30?kind:null;
+}
+export function dayRange(meals:readonly MealInput[],code:Nutrient){
+  return meals.length?mealScenario({...meals[0],items:meals.flatMap(m=>m.items)},code):null;
+}
+
+export type WeeklyMetric=typeof MAIN_CODES[number]|"water";
+type TrendInput={
+  meals:readonly MealInput[];
+  drinks:readonly DrinkInput[];
+  reviews:readonly {date:string;status:Review}[];
+};
+
+// Dates are already Jakarta journal days. UTC arithmetic only shifts calendar labels.
+export function weeklyInsights(data:TrendInput,end:string,code:WeeklyMetric){
+  const anchor=Date.parse(assertDate(end)+"T00:00:00Z");
+  const reviewed=new Set(data.reviews.filter(r=>r.status==="complete").map(r=>r.date));
+  return Array.from({length:4},(_,week)=>{
+    let total=ZERO,count=0,estimated=false;
+    const days=Array.from({length:7},(_,i)=>{
+      const date=new Date(anchor-(7*week+6-i)*86400000).toISOString().slice(0,10);
+      if(!reviewed.has(date))return {date,status:"review" as const};
+      let value:Rational|null=null,approx=false;
+      if(code==="water"){
+        // Keep a single definition even if the user's hydration target changes.
+        const w=hydration(data.drinks.filter(d=>d.date===date),"waterOnly");
+        if(!w.missing)value=w.value;
+      }else{
+        const meals=data.meals.filter(m=>m.date===date);
+        const s=mealSummary(meals,code);
+        if(s.state==="complete"){
+          value=s.value;
+          approx=s.estimated||!!dayRange(meals,code);
+        }
+      }
+      if(!value)return {date,status:"missing" as const};
+      total=add(total,value);
+      count++;
+      estimated ||= approx;
+      return {date,status:"included" as const,value,approx};
+    });
+    return {days,start:days[0].date,end:days[6].date,count,estimated,
+      mean:count?div(total,decimal(String(count))):null};
+  });
+}
+
+export function weeklyDirection(weeks:ReturnType<typeof weeklyInsights>){
+  const [a,b]=weeks;
+  if(!a?.mean||!b?.mean||a.count!==7||b.count!==7||a.estimated||b.estimated)return null;
+  return cmp(a.mean,b.mean);
+}

@@ -89,3 +89,97 @@ test("Dexie semantic schema v3 → v4 migration preserves old item snapshots and
   const backup=await exportJournal(d);await restoreJournal({...backup,schemaVersion:1},d);assert.equal((await readAll(d)).meals[0].items[0].amount,"79");
  }finally{await d.delete();}
 });
+
+test("Coach preferences round-trip, invalid restores are atomic and deletion survives reopen",()=>fixture(async d=>{
+  await setSetting("tumblerMl","800",d);
+  await setSetting("coachDetail","yes",d);
+  const snapshot=await exportJournal(d);
+  await d.settings.clear();
+  await restoreJournal(snapshot,d);
+  assert.equal((await d.settings.get("coachDetail"))?.value,"yes");
+  for(const [key,value] of [["tumblerMl","0"],["tumblerMl","-1"],["tumblerMl","1.5"],["coachDetail","no"],["chat","secret"]]){
+    await assert.rejects(setSetting(key,value,d));
+    await assert.rejects(restoreJournal({...snapshot,settings:[{key,value}]},d));
+    assert.equal((await d.settings.get("tumblerMl"))?.value,"800");
+  }
+  await d.settings.delete("tumblerMl");
+  d.close();await d.open();
+  assert.equal(await d.settings.get("tumblerMl"),undefined);
+}));
+
+import {dayRange,reminderDue} from "../../../packages/domain/src/journal.ts";
+test("WIB reminders honor quiet hours, expiry, snooze and date rollover",()=>{
+  const due=(time:string,pause="",at="19:00")=>reminderDue("review|"+at+"|22:00|06:00","2026-12-30",time,pause);
+  assert.equal(due("18:59"),null);
+  assert.equal(due("19:00"),"review");
+  assert.equal(due("19:30"),null);
+  assert.equal(due("22:01","","21:55"),null);
+  assert.equal(due("05:15","","05:10"),null);
+  assert.equal(due("06:01","","05:55"),null);
+  assert.equal(due("19:14","2026-12-30|1155"),null);
+  assert.equal(due("19:15","2026-12-30|1155"),"review");
+  assert.equal(due("19:15","2026-12-30|1440"),null);
+  assert.equal(due("19:15","2026-12-29|1440"),"review");
+});
+test("reminder preferences validate before restore",()=>fixture(async d=>{
+  await setSetting("reminder","water|13:00|21:00|07:00",d);
+  await setSetting("pause","2026-12-30|1440",d);
+  const snapshot=await exportJournal(d);
+  await restoreJournal(snapshot,d);
+  for(const value of ["water|25:00|21:00|07:00","review","bad|12:00|12:00|12:00"])
+    assert.throws(()=>validateBackup({...snapshot,settings:[{key:"reminder",value}]}));
+}));
+test("T44 daily bounds include fixed meals and variable portions",()=>{
+  const variable:MealInput={...meal,items:[{...meal.items[0],amount:"90",values:{protein:"1"},portionSource:{kind:"range",low:"82",chosen:"90",high:"98",reason:"synthetic"}}]};
+  const r=dayRange([meal,variable],"protein")!;
+  assert.deepEqual([format(r.low,0),format(r.high,0)],["94","110"]);
+});
+
+import {weeklyInsights,weeklyDirection} from "../../../packages/domain/src/journal.ts";
+const weeklyDays=Array.from({length:28},(_,i)=>new Date(Date.UTC(2027,0,3-i)).toISOString().slice(0,10));
+const reviews=weeklyDays.map(date=>({date,status:"complete" as const}));
+const weeklyMeals=weeklyDays.map((date,i)=>({...meal,date,items:[{...meal.items[0],amount:i<7?"2":"1"}]}));
+test("T45: divide by eligible days per nutrient and keep missing weeks in place",()=>{
+  const data={reviews:reviews.slice(1),drinks:[],meals:weeklyMeals.filter((_,i)=>i<7||i>=14)};
+  data.meals[1]={...meal,date:weeklyDays[1],items:[{...meal.items[0],values:{energy:"160"}}]};
+  const weeks=weeklyInsights(data,weeklyDays[0],"protein");
+  assert.deepEqual(weeks.map(w=>w.count),[5,0,7,7]);
+  assert.equal(weeks[0].start,"2026-12-28");
+  assert.equal(format(weeks[0].mean!,0),"16");
+  assert.equal(weeks[1].mean,null);
+  assert.equal(weeklyDirection(weeks),null);
+  assert.equal(weeklyInsights(data,weeklyDays[0],"energy")[0].count,6);
+});
+test("compare only full non-estimated windows and recompute after edits",()=>{
+  const data={reviews,meals:weeklyMeals.map(m=>structuredClone(m)),drinks:[]};
+  const direction=()=>weeklyDirection(weeklyInsights(data,weeklyDays[0],"protein"));
+  assert.equal(direction(),1);
+  data.meals[0].items[0].evidence="estimated";
+  assert.equal(direction(),null);
+  for(const m of data.meals){m.items[0].amount="1";m.items[0].evidence="label";}
+  assert.equal(direction(),0);
+  data.meals[0].items[0].values.protein="0";
+  assert.equal(direction(),-1);
+});
+test("weekly water excludes other drinks, incomplete volumes and empty dates",()=>{
+  const water={name:"Air",date:weeklyDays[0],time:"12:00",kind:"water" as const,volumeMl:"500"};
+  const data={reviews,meals:[],drinks:[water,{...water,kind:"other" as const},{...water,date:weeklyDays[1],volumeMl:""}]};
+  const w=weeklyInsights(data,weeklyDays[0],"water")[0];
+  assert.equal(w.count,1);assert.equal(format(w.mean!,0),"500");
+});
+
+test("mixed legacy and projected rows preserve values through edit and restore",()=>fixture(async d=>{
+  const a=await saveMeal(meal,"first",undefined,d);
+  await saveMeal(meal,"second",undefined,d);
+  await d.items.where("mealId").equals(a.resultId).modify(row=>{
+    Reflect.deleteProperty(row,"sourceValues");
+  });
+  const total=async()=>format(mealSummary((await readAll(d)).meals,"energy").value!,0);
+  assert.equal(await total(),"480");
+  await saveMeal({...meal,items:[{...meal.items[0],amount:"1"}]},"edit",{id:a.resultId,revision:1},d);
+  assert.equal(await total(),"400");
+  const backup=await exportJournal(d);
+  assert.ok(!JSON.stringify(backup).includes("sourceValues"));
+  await restoreJournal(backup,d);
+  assert.equal(await total(),"400");
+}));
