@@ -1,6 +1,6 @@
 {
   "name": "protein-ai",
-  "version": "0.2.0",
+  "version": "0.3.0-rc.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -14,7 +14,10 @@
     "test": "node --test packages/domain/tests/*.test.ts apps/web/tests/repository.test.ts apps/web/tests/companion.test.ts",
     "dev": "npm run dev --workspace @protein-ai/web",
     "build": "npm run build --workspace @protein-ai/web",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "rc:prepare": "npm run build && node scripts/candidate.mjs stage",
+    "rc:verify": "node scripts/candidate.mjs verify",
+    "rc:devices": "node scripts/candidate.mjs devices"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
