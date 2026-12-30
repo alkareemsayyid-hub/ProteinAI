@@ -1,4 +1,4 @@
-import { decimal, nonnegative, add, mul, div, cmp, ZERO, type Rational } from "./decimal.ts";
+import { decimal, nonnegative, add, mul, div, cmp, format, ZERO, type Rational } from "./decimal.ts";
 export const NUTRIENTS = {
   energy:"kcal",protein:"g",carbs:"g",fat:"g",addedSugar:"g",totalSugar:"g",
   fiber:"g",saturatedFat:"g",sodium:"mg",cholesterol:"mg",
@@ -13,11 +13,12 @@ export type SourceSnapshot=Readonly<{
 }>;
 export type Portion=Readonly<{ amount:string;unit:BasisUnit }>;
 export type NutrientValue=Readonly<{ code:Nutrient; value:Rational|null; evidence:Evidence; source:SourceSnapshot; portion:Portion }>;
-export function calculate(source: SourceSnapshot, portion: Portion):NutrientValue {
+export function calculate(source: SourceSnapshot, portion: Portion, preciseAmount?:Rational):NutrientValue {
   if(!Object.hasOwn(NUTRIENTS,source.code)||NUTRIENTS[source.code]!==source.unit)throw new Error("UNIT_MISMATCH");
   if(!["g","ml","serving","package"].includes(source.basisUnit)||portion.unit!==source.basisUnit)throw new Error("BASIS_MISMATCH");
   if(!source.id||!source.version||!source.condition||!["label","reference","estimated","unknown"].includes(source.evidence))throw new Error("MISSING_PROVENANCE");
-  const amount=nonnegative(portion.amount),basis=nonnegative(source.basisAmount);
+  const stated=nonnegative(portion.amount),amount=preciseAmount??stated,basis=nonnegative(source.basisAmount);
+  if(amount.n<0n||amount.d<=0n)throw new Error("INVALID_PORTION");
   if(cmp(basis,ZERO)<=0)throw new Error("NONPOSITIVE_BASIS");
   if((source.sourceValue===null)!==(source.evidence==="unknown"))throw new Error("EVIDENCE_MISMATCH");
   const value=source.sourceValue===null?null:div(mul(nonnegative(source.sourceValue),amount),basis);

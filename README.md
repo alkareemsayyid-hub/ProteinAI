@@ -60,3 +60,7 @@ The companion now suggests matching catalog terms from typed text locally, with 
 ### Phase 05B.3: visual food intelligence (experimental)
 
 Saved food/check detail offers **Analisis foto via laptop**. Select up to five same-meal angles and catalog candidates; only selected images are exported in the encrypted local packet. Importing an AI proposal never updates the journal; manually review the candidates and enter the portion. The catalog also offers source-backed household weight estimates for matching measures (146 USDA references). The initial visual model failed semantic evaluation and is not approved or required. See [Phase 05B.3](docs/PHASE-05B.3.md).
+
+### Phase 05B.4: mixed dishes and portion intelligence
+
+The food form offers five editable Indonesian menu worksheets, explicit unknown/confirmed/covered ingredients, measured edible weight subtraction, homogeneous recipe share, and user-supplied portion scenarios. No automatic ingredient quantities or nutrient values are invented; the result is computed from selected source and quantity. Check-only drafts can be corrected without logging. New backups use payload v2 and accept prior v1 (envelope unchanged). See [Phase 05B.4](docs/PHASE-05B.4.md).

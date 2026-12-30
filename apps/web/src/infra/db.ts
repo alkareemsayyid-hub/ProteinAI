@@ -21,6 +21,8 @@ export class ProteinDB extends Dexie {
     this.version(1).stores({meals:"id,date,[date+time],updatedAt",items:"id,mealId",nutrientValues:"id,mealId,itemId,[itemId+code]",drinks:"id,date,mealId",targets:"id,effectiveDate",analyses:"id,createdAt,convertedMealId",processedOps:"id,createdAt",tombstones:"id,kind",dayReviews:"date",settings:"key"});
     this.version(2).stores({media:"id,[ownerType+ownerId],expiresAt"});
     this.version(3).stores({jobs:"jobId,[ownerType+ownerId],expiresAt,state",questionBudgets:"ownerKey"});
+    // New item portion-source variants, no destructive table migration.
+    this.version(4).stores({});
   }
 }
 export const db=new ProteinDB();
@@ -160,11 +162,11 @@ export async function setSetting(key:string,value:string,d=db){
 
 // The portable backup deliberately excludes transient operations and media/model jobs.
 // It stores the input/snapshot basis and original IDs, never rounded UI totals.
-export type BackupData={schemaVersion:1;createdAt:string;meals:MealRecord[];drinks:DrinkRecord[];targets:TargetRecord[];analyses:AnalysisRecord[];reviews:DayReview[];settings:Setting[];tombstones:Tombstone[];questionBudgets?:QuestionBudget[]};
+export type BackupData={schemaVersion:2;createdAt:string;meals:MealRecord[];drinks:DrinkRecord[];targets:TargetRecord[];analyses:AnalysisRecord[];reviews:DayReview[];settings:Setting[];tombstones:Tombstone[];questionBudgets?:QuestionBudget[]};
 export async function exportJournal(d=db):Promise<BackupData>{
   return d.transaction("r",[...transactionTables(d),d.settings],async()=>{
     const data=await readAll(d);
-    return {schemaVersion:1,createdAt:now(),meals:data.meals,drinks:data.drinks.filter(x=>!x.mealId),targets:data.targets,analyses:data.analyses,reviews:data.reviews,settings:data.settings,tombstones:await d.tombstones.toArray(),questionBudgets:await d.questionBudgets.toArray()};
+    return {schemaVersion:2,createdAt:now(),meals:data.meals,drinks:data.drinks.filter(x=>!x.mealId),targets:data.targets,analyses:data.analyses,reviews:data.reviews,settings:data.settings,tombstones:await d.tombstones.toArray(),questionBudgets:await d.questionBudgets.toArray()};
   });
 }
 function record(v:unknown):Record<string,unknown>{if(!v||typeof v!=="object"||Array.isArray(v))throw new Error("Data cadangan tidak valid.");return v as Record<string,unknown>;}
@@ -174,7 +176,7 @@ function timestamp(v:unknown):string{if(typeof v!=="string"||!Number.isFinite(Da
 function revision(v:unknown):number{if(typeof v!=="number"||!Number.isSafeInteger(v)||v<1||v>1e9)throw new Error("Revisi cadangan tidak valid.");return v;}
 function distinct<T>(rows:T[],id:(x:T)=>string):T[]{const ids=new Set<string>();for(const r of rows){const k=id(r);if(ids.has(k))throw new Error("ID cadangan duplikat.");ids.add(k);}return rows;}
 export function validateBackup(v:unknown):BackupData{
-  const raw=record(v);if(raw.schemaVersion!==1)throw new Error("Versi cadangan tidak didukung.");
+  const raw=record(v);if(raw.schemaVersion!==1&&raw.schemaVersion!==2)throw new Error("Versi cadangan tidak didukung.");
   const meals=distinct(list(raw.meals).map(v=>{
     const r=record(v),mode=r.categoryMode;if(mode!=="auto"&&mode!=="explicit")throw new Error("Jenis kategori cadangan tidak valid.");
     const m=validateMeal({...r,category:mode==="auto"?"auto":r.category} as MealInput);
@@ -187,13 +189,14 @@ export function validateBackup(v:unknown):BackupData{
   if(drinks.some(d=>linkedIds.has(d.id)))throw new Error("ID minuman duplikat.");
   const targets=distinct(list(raw.targets).map(v=>{const r=record(v);return {...validateTarget(r as TargetInput),id:backupId(r.id),createdAt:timestamp(r.createdAt)};}),x=>x.id);
   const analyses=distinct(list(raw.analyses).map(v=>{const r=record(v);return {id:backupId(r.id),revision:revision(r.revision),draft:validateMeal(r.draft as MealInput),createdAt:timestamp(r.createdAt),...(r.convertedMealId===undefined?{}:{convertedMealId:backupId(r.convertedMealId)})};}),x=>x.id);
+  if(raw.schemaVersion===1&&[...meals,...analyses.map(a=>a.draft)].some(m=>m.items.some(i=>i.portionSource&&i.portionSource.kind!=="household")))throw Error("Jenis porsi memerlukan cadangan versi 2.");
   const reviews=distinct(list(raw.reviews).map(v=>{const r=record(v),date=assertDate(r.date as string),status=r.status as Review;if(!["complete","partial","unreviewed"].includes(status))throw new Error("Status hari tidak valid.");return {date,status};}),x=>x.date);
   const settings=distinct(list(raw.settings,10).map(v=>{const r=record(v);if(typeof r.value!=="string"||r.value.length>80||!["theme","displayName"].includes(r.key as string)||(r.key==="theme"&&!["system","light","dark"].includes(r.value)))throw new Error("Pengaturan tidak valid.");return {key:r.key as string,value:r.value};}),x=>x.key);
   const tombstones=distinct(list(raw.tombstones).map(v=>{const r=record(v);if(r.kind!=="meal"&&r.kind!=="drink")throw new Error("Jenis penghapusan tidak valid.");return {id:backupId(r.id),kind:r.kind,revision:revision(r.revision),deletedAt:timestamp(r.deletedAt)} as Tombstone;}),x=>x.id);
   if(tombstones.some(t=>t.kind==="meal"?meals.some(m=>m.id===t.id):drinks.some(d=>d.id===t.id)))throw new Error("Data aktif bertentangan dengan riwayat penghapusan.");
   const ownerKeys=new Set([...meals.map(m=>"meal:"+m.id),...analyses.map(a=>"analysis:"+a.id)]);
   const questionBudgets=raw.questionBudgets===undefined?[]:distinct(list(raw.questionBudgets).map(v=>{const r=record(v);if(typeof r.ownerKey!=="string"||!ownerKeys.has(r.ownerKey)||!Array.isArray(r.keys)||r.keys.length>3||new Set(r.keys).size!==r.keys.length||r.keys.some(k=>typeof k!=="string"||!(QUESTION_KEYS as readonly string[]).includes(k)))throw Error("Anggaran klarifikasi cadangan tidak valid.");return {ownerKey:r.ownerKey,keys:r.keys as string[]};}),q=>q.ownerKey);
-  return {schemaVersion:1,createdAt:timestamp(raw.createdAt),meals,drinks,targets,analyses,reviews,settings,tombstones,questionBudgets};
+  return {schemaVersion:2,createdAt:timestamp(raw.createdAt),meals,drinks,targets,analyses,reviews,settings,tombstones,questionBudgets};
 }
 export async function restoreJournal(input:unknown,d=db){
   const data=validateBackup(input);

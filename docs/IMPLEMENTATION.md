@@ -57,3 +57,7 @@ See [Companion integration and text reliability](PHASE-05B.2R.md). Reintegrates 
 ## Phase 05B.3 checkpoint
 
 See [Visual food intelligence](PHASE-05B.3.md). Encrypted photo jobs, multi-view candidate proposals, explicit correction and check-only revision handling, source-backed household portion estimates and image privacy guards are implemented. Actual initial visual smoke test fails semantic qualification (0/5 exact), so model remains explicitly experimental. No image-derived weight or nutrition claims; measured nutrition benchmark and real-device QA remain open.
+
+## Phase 05B.4 checkpoint
+
+See [Mixed Dish & Portion Intelligence](PHASE-05B.4.md). Five deterministic menu worksheets, explicit component/extra-ingredient decisions, weighed edible-minus-leftover, precisely computed homogeneous recipe fractions, user-defined conditional portion scenarios, and check-only correction are implemented locally. IndexedDB v4 preserves previous stores; backup payload v2 accepts v1. The visual model is still not qualified; no invented recipe/weight values or hidden-ingredient estimates. Representative measured nutrition validation, personal portion learning, Coach Sein structured memory/reminders, real-device QA, and release remain open.

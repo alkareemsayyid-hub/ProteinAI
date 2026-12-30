@@ -1,0 +1,45 @@
+# Phase 05B.4 — Mixed dish & portion intelligence
+
+## Scope
+
+Offline deterministic decomposition and portion calculations. This phase strengthens the manual/sourced fallback when photos or models do not provide reliable evidence. The visual candidate evaluated in Phase 05B.3 remains unqualified; it is neither enabled nor needed to use these features. No new dependency, paid service, API, cloud database, telemetry, or new personal data transfer.
+
+## Menu worksheet
+
+From **Tambah → Cek gizi / Catat konsumsi**, or when reviewing an existing food draft, expand **Pilih kerangka menu campuran**. Five editable starter worksheets: ketoprak, nasi ayam bawang putih, nasi lauk warteg, mi instan dengan tambahan, es campur. They are suggestions of things to review derived from the PRD/user examples, not nutrition records, measured recipes, or an inference from a photo.
+
+- Every suggested component starts as **Belum diketahui**. Explicitly choose **Ada, dihitung terpisah**, with a matching existing source where applicable, or **Tidak ada / sudah tercakup**. Sources and condition differences are visible before selection. If unsure, preserve an unknown row with empty amount and nutrients. No default weight, total, servings or assumption that a shared dish was eaten by one person.
+- There is no automatic whole-dish catalog entry plus ingredient duplication. Choosing fried tofu/egg/chicken does not add extra oil. Oil, sugar, sauces/bumbu should be counted separately *only* when they are present and not already represented by the selected reference or label. Amount of oil left in the pan is not assumed consumed. The final draft is editable; the explicit exclusions are recorded as an editable note about the **starting worksheet**, not an immutable assertion after later edits. If a draft already contains meaningful data, explicit acknowledgement is required before replacing its component list; applying a worksheet does not save or log anything.
+- No substitute row for lontong/ketupat, complete peanut sauce, instant noodle pack, syrup/sweetened condensed milk or garlic preparation where the existing 50-record pack has no congruent reference. Enter a reviewed label or measured ingredients manually (e.g. break down a known peanut sauce recipe into peanuts, sugar, oil, etc., and exclude the whole-sauce row only if represented by those components). Do not use generic rice noodles for an instant noodle label or soy sauce for kecap manis.
+- Confirmed plain granulated sugar used as an **added ingredient** uses the known sugar content of existing USDA FDC 169655 (99.8 g sugar/100 g product, 387 kcal/100 g), marked in the source assumption. It maps that specific ingredient's sugar to added sugar only after explicit user choice. It is not a generic total-sugar-to-added-sugar conversion; fruit, milk, syrup and packaged foods are not classified by taste or total sugar. Existing unknown values remain unknown. Energy is not added a second time.
+- Normal label OCR, manual components, and candidate-only companion proposals remain separate. Recipe helpers work without a laptop, model, or internet after first PWA load. Check-only outcomes can now be revised in place via **Koreksi cek gizi**, using the existing transaction/revision guard rather than adding a consumption.
+
+## Portion methods and persistence
+
+The existing household USDA-reference method stays unchanged. New methods apply only to gram-based items, explicitly entered by the user:
+
+| Method | Calculation | Preconditions |
+|---|---|---|
+| Weighed edible difference | Initial weight without container − inedible parts − remaining edible food | All measurements for the same component and preparation state. Enter explicit 0 for a category confirmed absent. If the amount is already edible and eaten, enter it directly instead. Reject negative, zero-result or inconsistent measurements. Do not subtract bone twice. |
+| Measured batch share | Whole-recipe ingredient grams × cooked edible portion eaten ÷ total measured cooked edible yield | Matching ingredient source/basis, positive measured weights, portion ≤ yield, user explicitly confirms the selected ingredients are evenly distributed. Apply only to ingredients with entered whole-batch amounts; nonuniform toppings/individual portions handled separately. Accounting for nutrient retention, discarded cooking water, and loss of unmixed oil is not implemented. Use retained/actually represented ingredients. |
+| User-supplied scenario range | Explicit low ≤ chosen ≤ high, low < high; chosen > 0 | User provides reason and all three quantities. No midpoint, statistical confidence, image-derived weight, or automatic range. |
+
+The recipe calculation keeps the exact rational share for nutrient math; its visible/store gram amount is rounded once to six decimals and re-validated against the original formula inputs before write/restore. This prevents e.g. a one-third recipe rounding error from accumulating across nutrient sums. Snapshots store basis, source, evidence and formula trace; the item stores the structured portion method. Manual edits to component source, basis or quantity clear the derived portion provenance unless another deliberate helper calculation supplies a new method. Source nutrient values themselves remain estimated/missing as previously; weighing alone does not validate nutritional composition.
+
+Skenario porsi on detail shows low/high *conditional sums* with other known amounts fixed, alongside the explicitly chosen estimate used for the journal. Missing portions or nutrients are excluded and named; a partial range is a **subtotal**, not a minimum/maximum of actual consumption. No calorie advice is derived from uncertainty. Dashboard continues to use selected amount, marks estimates and partial/missing state; no new automated target adjustment.
+
+IndexedDB semantic version 4 (no deleted or new tables, portable item fields only). New backup data version 2, same authenticated encrypted envelope v1; import older valid backup payload v1 with old household/no portion variants, and reject future or incompatible payloads. Use updated app for new backups. No migration that overwrites old nutrition values. No photo, model job, or new identifier leaves browser. Existing per-device IndexedDB data is not app-level encrypted at rest; screen lock and encrypted backups remain important.
+
+## Traceability and validation
+
+VIS-04, VIS-05, CAL-01/03/04, SRC-01, LOG-03, OFF/PRI/BAK: explicit weighed portions, measured recipe share, sourced nutrient calculations and partial handling. Synthetic acceptance checks T21 (200 g initial, 50 g leftover), T22 (inedible not automatically edible), T24 (no shared-meal assumption), T28 (no generic instant-noodle substitution), T31 (no automatic extra oil), T32/33 (known added sugar subtotal and unknown syrup/total sugar), and precise rational arithmetic. Other model/photo, actual recipe accuracy, and device performance gates remain open.
+
+No data from real personal meals in tests. Source dataset is unchanged from [05B.1](PHASE-05B.1.md) and [05B.3](PHASE-05B.3.md). No new TKPI or proprietary recipe values; a validated Indonesia-specific nutrition data pack remains desirable only with reviewed redistribution permission and source match. These calculations do not establish the actual contents of a warteg meal from a photo. Quantitative validation against actual weighed representative Indonesian dishes, ingredient retention/hidden ingredients, personal calibrated portions, automatic visual estimation, real phone/laptop testing, Coach Sein conversational memory and reminders remain subsequent work. No claim of visual model qualification or observed nutrient estimation accuracy.
+
+## Verified regression results
+
+- 65/65 Node domain and IndexedDB integration tests; 14/14 Python local companion protocol/adapter tests; 12/12 Chromium end-to-end tests on the final production build (91 total).
+- New browser tests exercise actual offline menu selection, source/condition review, blank unknown portions, no second oil entry, weighed subtraction and conditional subtotal from user ranges, correction of the same check-only record, homogeneous recipe share, explicit sugar confirmation, and acknowledgement before replacing a draft. No external requests in offline scenarios; no horizontal overflow at 360 px, visually inspected. Actual OCR and encrypted browser/Python interop remain passing.
+- Migration test creates a v3 database with existing item/source snapshots and household portion; opens v4, confirms preserved nutrient calculation, and restores a v1 backup. Encrypted v2 round trip preserves rational recipe results, weighed and range metadata; forged amount rejects restore before transaction, future backup version rejects.
+- Production TypeScript/Vite build passed. Existing main-chunk size warning remains (~540 kB minified, ~164 kB gzip); real Infinix/Lenovo and full performance QA still pending.
+- The tests establish calculation and application behavior, **not** actual visual recognition or population-level nutrient accuracy; the earlier SmolVLM failure remains the model qualification result.
