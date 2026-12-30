@@ -121,3 +121,25 @@ export function progress(value:Rational|null,target:string|undefined) {
   const ratio=Number(value.n)/Number(value.d)/(Number(t.n)/Number(t.d));
   return Number.isFinite(ratio)?Math.max(0,Math.min(100,ratio*100)):null;
 }
+
+// Local wall-clock minutes in Asia/Jakarta. A pause belongs to one journal date.
+export function minutesAt(time:string){
+  mealCategory(time);
+  return Number(time.slice(0,2))*60+Number(time.slice(3));
+}
+export function scheduleParts(value:string){
+  const [kind,at,start,end,...extra]=value.split("|");
+  if(extra.length||!["off","water","review"].includes(kind))throw Error("Jadwal tidak valid.");
+  [at,start,end].forEach(minutesAt);
+  return {kind,at,start,end};
+}
+export function reminderDue(schedule:string,date:string,time:string,pause:string){
+  const {kind,at,start,end}=scheduleParts(schedule);
+  const now=minutesAt(time),a=minutesAt(start),b=minutesAt(end);
+  const quiet=(t:number)=>a<b?t>=a&&t<b:a>b&&(t>=a||t<b);
+  const due=pause.startsWith(date+"|")?Number(pause.split("|")[1]):minutesAt(at);
+  return kind!=="off"&&!quiet(now)&&!quiet(due)&&now>=due&&now<due+30?kind:null;
+}
+export function dayRange(meals:readonly MealInput[],code:Nutrient){
+  return meals.length?mealScenario({...meals[0],items:meals.flatMap(m=>m.items)},code):null;
+}
