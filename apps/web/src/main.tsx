@@ -43,6 +43,75 @@ function NutritionDetail({meal}:{meal:MealInput}){
     {meal.items.some(i=>i.portionSource?.kind==="range")&&<section className="card detail-nutrition"><h2>Skenario porsi</h2><p className="muted">Rentang dari perkiraan yang lu masukkan; bahan lain ditahan pada angka tercatat. Ini bukan interval akurasi atau batas pasti kalori.</p>{!MAIN_CODES.some(code=>mealScenario(meal,code))&&<p>Belum ada nutrien yang bisa dihitung dari komponen berentang.</p>}{MAIN_CODES.map(code=>{const s=mealScenario(meal,code);if(!s)return null;return <div className="detail-line" key={code}><span>{nutrientNames[code]}<small>{s.missing.length?"Subtotal skenario · belum termasuk "+s.missing.join(", "):"Skenario bersyarat"}</small></span><strong>{num(s.low,code==="energy"?0:1)}–{num(s.high,code==="energy"?0:1)} {NUTRIENTS[code]}</strong></div>;})}<p className="muted">Perhitungan memakai perkiraan porsi yang lu pilih, bukan rata-rata rentang.</p></section>}
     <section className="card detail-nutrition"><h2>Komponen & sumber</h2>{meal.items.map(i=><div className="source-detail" key={i.id}><strong>{i.name}</strong><p>{i.amount||"Porsi belum diketahui"} {i.unit} · basis {i.basisAmount} {i.unit}</p>{i.portionSource&&<p className="muted">{portionNote(i.origin?.id,i.portionSource)}</p>}<p>{i.evidence==="label"?"Label gizi":i.evidence==="reference"?"Referensi / resep":"Estimasi bersumber"} · {i.source} · {i.condition}</p>{MAIN_CODES.map(code=>{const s=mealSummary([{...meal,items:[i]}],code);return <div className="detail-line compact" key={code}><span>{nutrientNames[code]}</span><strong>{metric(s,code==="energy"?0:1)} {NUTRIENTS[code]}</strong></div>;})}</div>)}{meal.note&&<p className="muted">{meal.note}</p>}</section></>;
 }
+const topics = {
+  protein: ["Protein", /\bprotein\b/],
+  energy: ["Kalori", /\b(kalori|energi|kkal)\b/],
+  carbs: ["Karbohidrat", /\b(karbo|karbohidrat)\b/],
+  fat: ["Lemak", /\blemak\b/],
+  addedSugar: ["Gula tambahan", /\bgula tambahan\b/],
+  water: ["Air putih", /\b(air|minum|minuman|hidrasi)\b/]
+} as const;
+type Topic = keyof typeof topics;
+type Turn = {question:string; answer:string; topic?:Topic};
+
+function reply(data:JournalData,date:string,question:string,last?:Topic):Turn {
+  const q = question.toLowerCase();
+  const say = (answer:string,topic?:Topic)=>({question,answer,topic});
+  if (/hapus|ubah|catatkan|tambahkan|kirim|simpan|koreksi/.test(q))
+    return say("Gw cuma bisa baca jurnal. Belum ada yang berubah atau dikirim. Pakai formulir atau buka detail catatan untuk mengedit.");
+  if (/kemarin|besok|minggu|bulan|tanggal|tadi malam|\d/.test(q))
+    return say("Gw baru bisa merangkum total hari ini. Untuk tanggal lain buka Riwayat. Input porsi lewat formulir supaya jelas.");
+  if (/gula/.test(q) && !/gula tambahan/.test(q))
+    return say("Maksud lu gula tambahan? Gw pisahin dari gula total. Coba tanya ‘Gula tambahan hari ini’.");
+  const matches = (Object.keys(topics) as Topic[]).filter(k=>topics[k][1].test(q));
+  const why = /^(kenapa|kok bisa|dari mana|sumbernya|gimana hitungnya)[?!. ]*$/.test(q);
+  const topic = why ? last : matches[0];
+  if (!topic || matches.length>1)
+    return say("Tanya satu per satu ya. Gw bisa cek protein, kalori, karbo, lemak, gula tambahan atau air hari ini.");
+  const target = targetForDate(data.targets,date);
+  const goal = target?.values[topic==="water"?"waterMl":topic];
+  const unit = topic==="water"?"ml":topic==="energy"?"kkal":"g";
+  const suffix = goal===undefined?" Belum ada target.":" "+(topic==="addedSugar"?"Batas":"Target")+" lu "+asNum(goal)+" "+unit+".";
+  if(topic==="water"){
+    const basis=target?.hydrationBasis??"waterOnly";
+    const w=hydration(data.drinks.filter(d=>d.date===date),basis);
+    const label=basis==="waterOnly"?"Air putih":"Semua minuman";
+    if(why)return say("Sesuai pengaturan, gw jumlahin volume untuk "+label.toLowerCase()+". Ada "+w.known+" catatan dengan volume dan "+w.missing+" tanpa volume.",topic);
+    return say(label+(w.value===null?(w.missing?" belum diketahui.":" belum dicatat."):" tercatat "+num(w.value)+" ml."+(w.missing?" Baru subtotal, ada volume kosong.":""))+suffix,topic);
+  }
+  const meals=data.meals.filter(m=>m.date===date);
+  const summary=mealSummary(meals,topic);
+  if(why)return say("Gw pakai "+meals.length+" catatan konsumsi hari ini sesuai porsi yang dimakan. Cek gizi nggak ikut dihitung. Nilai kosong tetap nggak diketahui. Buka detail konsumsi buat cek sumber dan porsinya.",topic);
+  const result=!meals.length?"belum ada catatan konsumsi":summary.value===null?"nilainya belum diketahui":
+    (summary.state==="partial"?"baru subtotal ":"tercatat ")+metric(summary)+" "+unit+
+    (summary.estimated?" (estimasi)":"")+(summary.state==="partial"?". Cek komponen yang belum lengkap":"");
+  return say(topics[topic][0]+" hari ini, "+result+"."+suffix,topic);
+}
+
+function CoachChat({data,date}:{data:JournalData;date:string}){
+  const [draft,setDraft]=useState("");
+  const [turns,setTurns]=useState<Turn[]>([]);
+  function ask(text:string){
+    if(!text.trim())return;
+    const turn=reply(data,date,text.trim(),turns[0]?.topic);
+    setTurns([turn,...turns.slice(0,9)]);
+    setDraft("");
+  }
+  return <section className="card detail-nutrition" style={{overflowWrap:"anywhere"}}>
+    <h2>Tanya jurnal hari ini</h2>
+    <p className="muted">Sein Pro Ein · Jawaban otomatis dari jurnal lokal. Maksimal 10 pesan terakhir, hilang saat lu keluar dari Coach. Chat nggak mengubah jurnal.</p>
+    <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
+      {["Protein","Kalori","Air","Gula tambahan","Kenapa?"].map(s=><button key={s} className="secondary" onClick={()=>ask(s)}>{s}</button>)}
+    </div>
+    <form onSubmit={e=>{e.preventDefault();ask(draft)}}>
+      <label>Tanya Coach Sein<input value={draft} maxLength={240} onChange={e=>setDraft(e.target.value)} placeholder="Berapa protein gw hari ini?"/></label>
+      <button className="primary" disabled={!draft.trim()}>Tanya</button>
+    </form>
+    <div aria-live="polite">{turns.map((t,i)=><article key={turns.length-i}><strong>Lu · {t.question}</strong><p>{t.answer}</p></article>)}</div>
+    {!!turns.length&&<button className="secondary" onClick={()=>{setTurns([]);setDraft("")}}>Bersihkan chat</button>}
+  </section>;
+}
+
 function CoachText({data,date}:{data:JournalData;date:string}){
   const meals=data.meals.filter(m=>m.date===date),p=mealSummary(meals,"protein"),target=targetForDate(data.targets,date)?.values.protein;
   if(!meals.length)return <>Belum ada catatan hari ini, bro. Catat yang benar-benar lu makan supaya gw bisa bantu evaluasi.</>;
@@ -116,7 +185,7 @@ function App(){
     case "privacy":body=<><PageTitle onBack={back}>Data dan privasi</PageTitle><section className="card detail-nutrition"><h2>Data di perangkat ini</h2><p className="muted">Tidak ada akun, server jurnal atau API berbayar. Browser menyimpan catatan melalui IndexedDB. Jangan hapus data situs tanpa cadangan.</p><div className="detail-line"><span>Konsumsi</span><strong>{data.meals.length}</strong></div><div className="detail-line"><span>Minuman</span><strong>{data.drinks.length}</strong></div><button className="detail-line button-line" onClick={()=>nav({name:"backup"})}><span>Cadangan terenkripsi<small>Ekspor / pulihkan</small></span><ChevronRight size={18}/></button><p className="muted">Gunakan kunci layar perangkat. Penyimpanan browser tidak otomatis terenkripsi oleh aplikasi.</p></section><StorageStatus/><section className="card action-list"><button onClick={()=>nav({name:"companion"})}><AudioLines/><span><strong>AI Companion</strong><small>Paket kerja terenkripsi untuk laptop</small></span><ChevronRight/></button></section></>;break;
     case "companion":body=<CompanionPage data={data} initial={route.ownerId&&route.ownerType?{ownerId:route.ownerId,ownerType:route.ownerType,kind:route.kind}:undefined} onBack={back} onOwner={(type,id)=>nav({name:type,id})} onReview={(j,ids)=>{if(j.kind!=="recognize_food"||j.state!=="proposed"||Date.parse(j.expiresAt)<=Date.now()||!ids.length||ids.some(id=>!j.result?.proposal.candidates.some(c=>c.foodRefId===id))){notify("Usulan sudah tidak aktif.");return;}try{nav({name:"reviewVisual",ownerType:j.ownerType,id:j.ownerId,revision:j.baseRevision,items:ids.map(id=>resolveCandidate(id,j.catalogVersion))});}catch(e){notify(errorText(e));}}}/>;break;
     case "backup":body=<BackupPage onBack={back} onRestored={()=>{root({name:"today"});notify("Jurnal dipulihkan.");}}/>;break;
-    case "coach":body=<><div className="day-heading"><h1>Coach Sein</h1><AudioLines className="brand-color"/></div><section className="coach-card static"><span className="coach-icon"><AudioLines/></span><div><strong>Coach Sein</strong><p><CoachText data={data} date={today}/></p></div></section><section className="card detail-nutrition"><h2>Evaluasi jurnal</h2><p className="muted">Respons berbasis catatan lokal. Analisis teks via laptop tersedia melalui AI Companion. Percakapan berkelanjutan dan memori hadir pada Phase 05C.</p><button className="secondary" onClick={()=>nav({name:"log",date:today})}>Catat konsumsi</button><button className="secondary" onClick={()=>nav({name:"companion"})}><AudioLines size={18}/> AI Companion</button></section></>;break;
+    case "coach":body=<><div className="day-heading"><h1>Coach Sein</h1><AudioLines className="brand-color"/></div><section className="coach-card static"><span className="coach-icon"><AudioLines/></span><div><strong>Coach Sein</strong><p><CoachText data={data} date={today}/></p></div></section><CoachChat key={today} data={data} date={today}/><section className="card detail-nutrition"><h2>Aksi jurnal</h2><button className="secondary" onClick={()=>nav({name:"log",date:today})}>Catat konsumsi</button><button className="secondary" onClick={()=>nav({name:"companion"})}><AudioLines size={18}/> AI Companion</button></section></>;break;
     case "sugar":{const s=mealSummary(data.meals.filter(m=>m.date===route.date),"addedSugar"),limit=targetForDate(data.targets,route.date)?.values.addedSugar;body=<><PageTitle onBack={back}>Gula tambahan</PageTitle><section className="card detail-nutrition"><div className="energy-number">{metric(s)} <small>g</small></div><p>{status(s)} · batas {asNum(limit)} g</p>{limit!==undefined&&s.value!==null&&cmp(s.value,decimal(limit))>0&&<p>{s.estimated?"Estimasi tercatat melebihi":"Jumlah tercatat melebihi"} batas yang lu tetapkan. Lanjutkan pola makan biasa tanpa kompensasi.</p>}<p className="muted">Gula total pada label tidak otomatis disamakan dengan gula tambahan. Nilai yang tidak tersedia tetap tidak diketahui.</p></section></>;break;}
   }
   const full=["today","history","coach"].includes(route.name);
