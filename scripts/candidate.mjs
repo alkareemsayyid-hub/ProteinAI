@@ -19,7 +19,7 @@ function files(dir,prefix=""){
 }
 function inventory(dir){
   const names=files(dir).sort();
-  const required=["index.html","sw.js","_headers","manifest.webmanifest","release.json","icon-192.png","icon-512.png","icon.svg","mark.svg"];
+  const required=["index.html","sw.js","_headers","manifest.webmanifest","release.json","THIRD-PARTY-NOTICES.txt","icon-192.png","icon-512.png","icon.svg","mark.svg"];
   for(const name of required)assert(names.includes(name),"Missing "+name);
   const meta=JSON.parse(readFileSync(join(dir,"release.json"),"utf8"));
   assert.equal(meta.version,version);

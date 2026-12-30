@@ -23,3 +23,5 @@ playwright-report/
 blob-report/
 
 apps/web/public/ocr/
+
+apps/web/public/THIRD-PARTY-NOTICES.txt
