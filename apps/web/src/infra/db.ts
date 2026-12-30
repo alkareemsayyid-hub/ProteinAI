@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import { assertDate, CODES, snapshot, validateMeal, validateDrink, validateTarget, type AnalysisRecord, type DrinkInput, type DrinkRecord, type ItemRow, type MealHead, type MealInput, type MealRecord, type NutrientRow, type Review, type TargetInput, type TargetRecord } from "../../../../packages/domain/src/journal.ts";
+import { scheduleParts, assertDate, CODES, snapshot, validateMeal, validateDrink, validateTarget, type AnalysisRecord, type DrinkInput, type DrinkRecord, type ItemRow, type MealHead, type MealInput, type MealRecord, type NutrientRow, type Review, type TargetInput, type TargetRecord } from "../../../../packages/domain/src/journal.ts";
 import { mealCategory } from "../../../../packages/domain/src/time.ts";
 
 import { QUESTION_KEYS, type Identity, type JobPayload, type Result, type OwnerType } from "../../../../packages/contracts/companion.ts";
@@ -156,6 +156,8 @@ export async function setReview(date:string,status:Review,d=db){
 }
 function checkedSetting(key:unknown,value:unknown):Setting {
   if(typeof value!=="string"||value.length>80)throw new Error("Teks tidak valid.");
+  if(key==="reminder"){scheduleParts(value);return {key,value};}
+  if(key==="pause"&&/^\d{4}-\d{2}-\d{2}\|[0-9]{1,4}$/.test(value)&&Number(value.slice(11))<=1440){assertDate(value.slice(0,10));return {key,value};}
   if(key==="tumblerMl"&&!/^[1-9][0-9]{0,4}$/.test(value))
     throw new Error("Pakai angka bulat positif dalam ml, maksimal 5 digit.");
   if(key==="displayName" || key==="tumblerMl" ||
