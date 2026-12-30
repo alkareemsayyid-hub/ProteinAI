@@ -11,6 +11,8 @@ export default defineConfig({
     apply:"build",
     closeBundle(){
       const dir=resolve("dist");
+      const version=JSON.parse(readFileSync(resolve("../../package.json"),"utf8")).version;
+      writeFileSync(resolve(dir,"release.json"),JSON.stringify({version,channel:"candidate"})+"\n");
       const paths=readdirSync(dir,{recursive:true,withFileTypes:true}).filter(e=>e.isFile()).map(e=>resolve(e.parentPath,e.name).slice(dir.length+1).replaceAll("\\","/")).filter(p=>p!=="sw.js"&&p!=="_headers").sort();
       const sha=createHash("sha256");for(const p of paths)sha.update(p).update(readFileSync(resolve(dir,p)));
       const cache="protein-shell-"+sha.digest("hex").slice(0,16);
