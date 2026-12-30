@@ -44,3 +44,7 @@ An existing Chrome/Chromium executable can be supplied through `CHROMIUM_PATH`. 
 ## Important limitations
 
 This is a private-development build. No personal records in the repository. Browser storage is not the same as encrypted disk storage; use device screen lock and encrypted backups. The app-level PIN/vault, full profile eligibility UI, automatic target suggestions, photo retention, local nutrition catalog, reminders, actual AI/OCR, paired transport, and production hardening are not implemented. No diagnosis, compensation, or automatic calorie adjustment. See [implementation notes](docs/IMPLEMENTATION.md) for validation and traceability.
+
+### Phase 05B.1: catalog and label OCR
+
+In the manual journal use **Cari bahan di database gizi** for a source-backed per-100-g reference. In **Tambah → Foto makanan / label**, choose consumption or check-only, add a label photo, and use **Baca label**. Check the extracted values against the photo before continuing; enter the actual quantity. For offline OCR, use **Siapkan OCR offline** once the production PWA is installed/controlled while online. Photos are temporary (72 hours), not part of the encrypted backup. See [Phase 05B.1](docs/PHASE-05B.1.md) for data sources, licensing, privacy, and limitations.
