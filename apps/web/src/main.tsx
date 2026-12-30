@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client";
 import { useEffect, useState, type ReactNode } from "react";
 import { liveQuery } from "dexie";
 import { Home, History, MessageCircle, Plus, Droplet, Box, ChevronRight, AudioLines, Utensils, NotebookPen, ScanLine, Camera, UserRound, ShieldCheck, Search, Trash2, Pencil, CalendarDays, WifiOff, CloudOff, ChevronLeft, Settings2, Download } from "lucide-react";
-import { scheduleParts, minutesAt, reminderDue, dayRange, CODES, MAIN_CODES, hydration, mealSummary, mealScenario, nutrientNames, progress, targetForDate, type AnalysisRecord, type DrinkRecord, type MealRecord, type MealInput, type ItemInput, type TargetInput, type Review } from "../../../packages/domain/src/journal.ts";
+import { weeklyInsights, weeklyDirection, type WeeklyMetric, scheduleParts, minutesAt, reminderDue, dayRange, CODES, MAIN_CODES, hydration, mealSummary, mealScenario, nutrientNames, progress, targetForDate, type AnalysisRecord, type DrinkRecord, type MealRecord, type MealInput, type ItemInput, type TargetInput, type Review } from "../../../packages/domain/src/journal.ts";
 import { decimal, format, sub, cmp, ZERO, type Rational } from "../../../packages/domain/src/decimal.ts";
 import { NUTRIENTS, type Nutrient, type Summary } from "../../../packages/domain/src/nutrition.ts";
 import { jakartaDateTime } from "../../../packages/domain/src/time.ts";
@@ -49,18 +49,76 @@ const topics = {
   carbs: ["Karbohidrat", /\b(karbo|karbohidrat)\b/],
   fat: ["Lemak", /\blemak\b/],
   addedSugar: ["Gula tambahan", /\bgula tambahan\b/],
+  fiber: ["Serat", /\bserat\b/],
   water: ["Air putih", /\b(air|minum|minuman|hidrasi)\b/]
 } as const;
 type Topic = keyof typeof topics;
-type Turn = {question:string; answer:string; topic?:Topic};
+type Turn = {question:string; answer:string; topic?:Topic;weekly?:WeeklyMetric};
+
+const weeklyUnit=(code:WeeklyMetric)=>code==="energy"?"kkal":code==="water"?"ml":"g";
+const weeklyLabel=(code:WeeklyMetric)=>code==="water"?"Air putih":nutrientNames[code];
+type Weeks=ReturnType<typeof weeklyInsights>;
+function weekText(w:Weeks[number],code:WeeklyMetric){
+  return (w.mean?(w.estimated?"≈ ":"")+num(w.mean)+" "+weeklyUnit(code)+"/hari":"Belum ada rata-rata")+" · "+w.count+" dari 7 hari";
+}
+function trendText(weeks:Weeks){
+  const direction=weeklyDirection(weeks);
+  if(direction===null)return "Belum bisa membandingkan. Kedua periode perlu 7 hari lengkap tanpa estimasi.";
+  if(num(weeks[0].mean)===num(weeks[1].mean)&&direction!==0)return "Selisihnya terlalu kecil untuk terlihat setelah pembulatan.";
+  return "Rata-rata "+(direction>0?"naik":direction<0?"turun":"tetap")+" dibanding 7 hari sebelumnya.";
+}
+const weeklyMethod="Gw cuma menghitung hari yang lu tandai cukup lengkap dengan data lengkap untuk zat ini. Hari kosong nggak dianggap nol. Estimasi memakai porsi yang dipilih.";
+function weeklyAnswer(data:JournalData,date:string,question:string,code:WeeklyMetric,why=false):Turn{
+  const weeks=weeklyInsights(data,date,code);
+  const first=weeks[0];
+  const summary=weeklyLabel(code)+" · 7 hari terakhir ("+dateText(first.start,true)+" – "+dateText(date,true)+") · "+weekText(first,code)+". Sebelumnya · "+weekText(weeks[1],code)+". "+trendText(weeks);
+  const hint=first.count<7?" Buka Riwayat → Ringkasan mingguan untuk cek hari yang belum masuk.":"";
+  return {question,weekly:code,answer:why?weeklyMethod+" "+weekText(first,code):summary+hint+(preference(data,"coachDetail")==="yes"?" "+weeklyMethod:"")};
+}
+
+function WeeklyPanel({data,today,onRoute}:{data:JournalData;today:string;onRoute:(r:Route)=>void}){
+  const [code,setCode]=useState<WeeklyMetric>("protein");
+  const [index,setIndex]=useState(0);
+  const weeks=weeklyInsights(data,today,code);
+  const selected=weeks[index];
+  return <section className="card form-card" aria-label="Ringkasan mingguan">
+    <h2>Ringkasan mingguan</h2>
+    <label className="field">Indikator tren<select value={code} onChange={e=>setCode(e.target.value as WeeklyMetric)}>
+      {[...MAIN_CODES,"water" as const].map(k=><option key={k} value={k}>{weeklyLabel(k)}</option>)}
+    </select></label>
+    <p className="muted">Empat periode 7 hari sampai hari ini (WIB). {code==="water"?"Hanya air putih, apa pun pengaturan target minum.":""}</p>
+    <div aria-live="polite"><strong>{weekText(weeks[0],code)}</strong><p>{trendText(weeks)}</p></div>
+    {weeks.map((w,i)=><button key={w.end} className="detail-line button-line" aria-pressed={index===i}
+      style={{display:"block",width:"100%",textAlign:"left",padding:"10px",borderLeft:index===i?"3px solid currentColor":"3px solid transparent"}}
+      onClick={()=>setIndex(i)}>
+      <strong>{dateText(w.start,true)} – {dateText(w.end,true)}</strong>
+      <div>{weekText(w,code)}</div>
+      <div style={{display:"flex",gap:4,marginTop:6}} aria-hidden="true">{w.days.map(d=><span key={d.date}
+        style={{height:5,flex:1,borderRadius:3,background:"currentColor",opacity:d.status==="included"?1:0.14}}/>)}</div>
+    </button>)}
+    <p className="muted">Setiap garis pekat menandai hari yang dihitung. {weeklyMethod}</p>
+    <h3>Rincian · {dateText(selected.start,true)}</h3>
+    {selected.days.map(d=><button className="detail-line button-line" key={d.date} onClick={()=>onRoute({name:"day",date:d.date})}>
+      <span>{dateText(d.date,true)}</span><strong>{d.status==="included"?(d.approx?"≈ ":"")+num(d.value)+" "+weeklyUnit(code):d.status==="review"?"Perlu tinjauan":"Data kurang"}</strong>
+    </button>)}
+  </section>;
+}
 
 function reply(data:JournalData,date:string,question:string,last?:Topic):Turn {
   const q = question.toLowerCase();
   const say = (answer:string,topic?:Topic)=>({question,answer,topic});
-  if (/hapus|ubah|catatkan|tambahkan|kirim|simpan|koreksi/.test(q))
+  if (/hapus|\bubah\b|catatkan|tambahkan|kirim|simpan|koreksi/.test(q))
     return say("Gw cuma bisa baca jurnal. Belum ada yang berubah atau dikirim. Pakai formulir atau buka detail catatan untuk mengedit.");
+  if(/\b(mingguan|minggu ini|seminggu terakhir|7 hari terakhir|tujuh hari terakhir|tren)\b/.test(q)&&
+     !/kemarin|besok|lalu|depan|bulan|tanggal|\d/.test(q.replace(/7 hari terakhir/,""))){
+    const keys=(Object.keys(topics) as Topic[]).filter(k=>topics[k][1].test(q));
+    if(/berat badan|berat gw|beratku/.test(q))return say("Gw belum punya data tren berat badan. Gw bisa cek tren asupan di jurnal.");
+    if(/gula/.test(q)&&!keys.includes("addedSugar"))return say("Untuk tren gula, sebutkan gula tambahan.");
+    if(keys.length!==1)return say("Pilih satu indikator, misalnya ‘Tren protein’ atau ‘Kalori mingguan’.");
+    return weeklyAnswer(data,date,question,keys[0]);
+  }
   if (/kemarin|besok|minggu|bulan|tanggal|tadi malam|\d/.test(q))
-    return say("Gw baru bisa merangkum total hari ini. Untuk tanggal lain buka Riwayat. Input porsi lewat formulir supaya jelas.");
+    return say("Gw bisa cek hari ini atau 7 hari terakhir. Untuk tanggal lain buka Riwayat. Input porsi lewat formulir supaya jelas.");
   if (/gula/.test(q) && !/gula tambahan/.test(q))
     return say("Maksud lu gula tambahan? Gw pisahin dari gula total. Coba tanya ‘Gula tambahan hari ini’.");
   const matches = (Object.keys(topics) as Topic[]).filter(k=>topics[k][1].test(q));
@@ -148,7 +206,9 @@ function CoachChat({data,date}:{data:JournalData;date:string}){
     setProposal(match?.[1]??"");
     setFailure("");
     let turn:Turn;
-    if(match)turn={question,answer:"Simpan kapasitas ini untuk pilihan minuman berikutnya? Riwayat tetap sama."};
+    if(turns[0]?.weekly&&/^(kenapa|kok bisa|dari mana|sumbernya|gimana hitungnya)[?!. ]*$/i.test(question))
+      turn=weeklyAnswer(data,date,question,turns[0].weekly,true);
+    else if(match)turn={question,answer:"Simpan kapasitas ini untuk pilihan minuman berikutnya? Riwayat tetap sama."};
     else if(/tumbler/i.test(question))turn={question,answer:size?
       "Kapasitas tersimpan "+size+" ml. Ubah atau lupakan lewat Memori Coach Sein. Belum ada minuman yang dicatat.":
       "Berapa kapasitas tumbler lu dalam ml? Isi di Memori Coach Sein atau ketik ‘Mulai sekarang tumbler gw … ml’."};
@@ -164,12 +224,12 @@ function CoachChat({data,date}:{data:JournalData;date:string}){
     setDraft("");
   }
   return <section className="card detail-nutrition" style={{overflowWrap:"anywhere"}}>
-    <h2>{name?"Hai, "+name+"! ":""}Tanya jurnal hari ini</h2>
+    <h2>{name?"Hai, "+name+"! ":""}Tanya jurnal lu</h2>
     <CoachMemory data={data}/>
     <p className="muted">Tumbler · {size?size+" ml":"belum diatur"} · {preference(data,"coachDetail")?"Dengan penjelasan":"Ringkas"}</p>
     <p className="muted">Sein Pro Ein · Jawaban otomatis dari jurnal lokal. Maksimal 10 tanya jawab terakhir, hilang saat lu keluar dari Coach. Mengubah kapasitas juga membersihkan chat. Chat nggak mengubah jurnal.</p>
     <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
-      {["Protein","Kalori","Air","Gula tambahan","Kenapa?"].map(s=><button key={s} className="secondary" onClick={()=>ask(s)}>{s}</button>)}
+      {["Protein","Kalori","Air","Gula tambahan","Tren protein","Kenapa?"].map(s=><button key={s} className="secondary" onClick={()=>ask(s)}>{s}</button>)}
     </div>
     <form onSubmit={e=>{e.preventDefault();ask(draft)}}>
       <label>Tanya Coach Sein<input value={draft} maxLength={240} onChange={e=>setDraft(e.target.value)} placeholder="Berapa protein gw hari ini?"/></label>
@@ -307,6 +367,7 @@ function HistoryPage({data,onRoute,today}:{data:JournalData;onRoute:(r:Route)=>v
   const allDates=Array.from(new Set([today,...data.meals.map(m=>m.date),...data.drinks.map(d=>d.date),...data.reviews.map(r=>r.date)])).sort().reverse();
   const dates=(date?[date]:allDates).filter(d=>!query||data.meals.some(m=>m.date===d&&m.name.toLocaleLowerCase("id").includes(query.toLocaleLowerCase("id"))));
   return <><div className="day-heading"><h1>Riwayat</h1><CalendarDays size={23}/></div><section className="card history-filter"><label className="search-field"><Search size={18}/><input aria-label="Cari makanan" placeholder="Cari makanan" value={query} onChange={e=>setQuery(e.target.value)}/></label><label className="field"><span>Pilih tanggal</span><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>{date&&<button className="text-button" onClick={()=>setDate("")}>Semua tanggal</button>}</section>
+    {!date&&!query&&<WeeklyPanel data={data} today={today} onRoute={onRoute}/>}
     {dates.length===0&&<div className="card empty">Tidak ada hasil.</div>}
     {dates.map(d=>{const m=data.meals.filter(x=>x.date===d),s=mealSummary(m,"energy"),p=mealSummary(m,"protein");return <button key={d} className="card day-row" onClick={()=>onRoute({name:"day",date:d})}><div><strong>{dateText(d)}</strong><small>{m.length} konsumsi · {data.reviews.find(r=>r.date===d)?.status==="complete"?"Cukup lengkap":"Belum lengkap / ditinjau"}</small></div><div className="day-row-values"><strong>{metric(s,0)} kkal</strong><small>{metric(p)} g protein</small></div><ChevronRight size={20}/></button>})}
     {data.analyses.length>0&&<section className="card detail-nutrition"><h2>Cek gizi (bukan konsumsi)</h2>{data.analyses.slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(a=><button className="detail-line button-line" key={a.id} onClick={()=>onRoute({name:"analysis",id:a.id})}><span>{a.draft.name}<small>{a.convertedMealId?"Sudah dicatat":"Analisis manual"}</small></span><ChevronRight size={18}/></button>)}</section>}
