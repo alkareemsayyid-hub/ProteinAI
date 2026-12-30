@@ -9,7 +9,7 @@ import {MAX_FILE,type OwnerType} from "../../../../packages/contracts/companion.
 import {nutrientNames} from "../../../../packages/domain/src/journal.ts";
 import {NUTRIENTS} from "../../../../packages/domain/src/nutrition.ts";
 type Owner={ownerType:OwnerType;ownerId:string;revision:number;name:string};
-const stateText={pending:"Menunggu hasil laptop",proposed:"Usulan tersedia",failed:"Model gagal / tidak tersedia",expired:"Kedaluwarsa",cancelled:"Dibatalkan",stale:"Catatan telah berubah"};
+const stateText={pending:"Menunggu hasil laptop",proposed:"Usulan tersedia",failed:"Model gagal / tidak tersedia",expired:"Kedaluwarsa",cancelled:"Dibatalkan",stale:"Catatan telah berubah","clock-invalid":"Jam perangkat perlu diperbaiki"};
 const errorText=(e:unknown)=>{const s=e instanceof Error?e.message:"Paket tidak dapat diproses.";if(s.startsWith("SCHEMA_INVALID"))return "Struktur paket tidak valid.";const lookup:Record<string,string>={EXPIRED_OR_INVALID_TIME:"Paket kedaluwarsa atau jam perangkat tidak cocok.",UNKNOWN_OR_DUPLICATE_REFERENCE:"Referensi hasil tidak cocok dengan daftar yang dikirim.",QUESTION_BUDGET:"Hasil melebihi anggaran klarifikasi atau mengulang pertanyaan.",TEXT_ONLY_RESULT:"Hasil mengklaim bukti gambar pada pekerjaan teks.",HASH_MISMATCH:"Hash paket tidak cocok."};return lookup[s]??s;};
 function download(encrypted:string,id:string){const u=URL.createObjectURL(new Blob([encrypted],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download=id+".proteinjob";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 export function CompanionPage({data,initial,onBack,onOwner}:{data:JournalData;initial?:{ownerType:OwnerType;ownerId:string};onBack:()=>void;onOwner:(type:OwnerType,id:string)=>void}){
@@ -41,6 +41,6 @@ export function CompanionPage({data,initial,onBack,onOwner}:{data:JournalData;in
  {j.result.proposal.questions.length>0&&<><h3>Hal yang perlu diklarifikasi</h3>{j.result.proposal.questions.map(q=><p key={q.questionKey}>• {q.text}</p>)}<p className="muted">Jawaban bisa digunakan sebagai teks pada pekerjaan berikutnya. Maksimal tiga fakta untuk catatan yang sama.</p></>}
  </>}
  {owners.some(o=>o.ownerId===j.ownerId)&&<button className="secondary" onClick={()=>onOwner(j.ownerType,j.ownerId)}>Buka catatan terkait <ChevronRight size={16}/></button>}
- {["pending","proposed","failed"].includes(j.state)&&<button className="text-button" disabled={busy} onClick={()=>run(async()=>{await cancelJob(j.jobId);if(ready?.jobId===j.jobId)setReady(null);setNotice("Pekerjaan dibatalkan; jurnal tetap utuh.");})}>Batalkan / hapus usulan</button>}
+ {["pending","proposed","failed","clock-invalid"].includes(j.state)&&<button className="text-button" disabled={busy} onClick={()=>run(async()=>{await cancelJob(j.jobId);if(ready?.jobId===j.jobId)setReady(null);setNotice("Pekerjaan dibatalkan; jurnal tetap utuh.");})}>Batalkan / hapus usulan</button>}
  </article>)}</section><section className="card detail-nutrition"><h2><ShieldCheck size={18}/> Cara menggunakan laptop</h2><p className="muted">Salin paket menggunakan transfer lokal pribadi, jalankan runner Python dengan model GGUF yang sudah diverifikasi, lalu pindahkan file hasil kembali ke perangkat ini. Instruksi lengkap ada di repo, docs/PHASE-05B.2.md. Laptop boleh mati setelah selesai; jurnal dan OCR tetap bekerja.</p></section></>;
 }

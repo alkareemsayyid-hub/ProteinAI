@@ -3,7 +3,7 @@ import { assertDate, CODES, snapshot, validateMeal, validateDrink, validateTarge
 import { mealCategory } from "../../../../packages/domain/src/time.ts";
 
 import { QUESTION_KEYS, type Identity, type JobPayload, type Result, type OwnerType } from "../../../../packages/contracts/companion.ts";
-export type CompanionJob=Identity&{kind:JobPayload["kind"];candidateIds:string[];catalogVersion:string;mediaIds:string[];remainingQuestions:number;state:"pending"|"proposed"|"failed"|"cancelled"|"expired"|"stale";result?:Result};
+export type CompanionJob=Identity&{kind:JobPayload["kind"];lastSeenAt:number;candidateIds:string[];catalogVersion:string;mediaIds:string[];remainingQuestions:number;state:"pending"|"proposed"|"failed"|"cancelled"|"expired"|"stale"|"clock-invalid";result?:Result};
 export type QuestionBudget={ownerKey:string;keys:string[]};
 type Receipt={id:string;digest:string;resultId:string;revision:number;createdAt:string};
 type Tombstone={id:string;kind:"meal"|"drink";revision:number;deletedAt:string};
