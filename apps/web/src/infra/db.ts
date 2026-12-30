@@ -154,10 +154,17 @@ export async function setReview(date:string,status:Review,d=db){
   assertDate(date);if(!["complete","partial","unreviewed"].includes(status))throw new Error("Status tidak valid.");
   await d.dayReviews.put({date,status});
 }
+function checkedSetting(key:unknown,value:unknown):Setting {
+  if(typeof value!=="string"||value.length>80)throw new Error("Teks tidak valid.");
+  if(key==="tumblerMl"&&!/^[1-9][0-9]{0,4}$/.test(value))
+    throw new Error("Pakai angka bulat positif dalam ml, maksimal 5 digit.");
+  if(key==="displayName" || key==="tumblerMl" ||
+     (key==="theme"&&["system","light","dark"].includes(value)) ||
+     (key==="coachDetail"&&value==="yes"))return {key,value};
+  throw new Error("Pengaturan tidak valid.");
+}
 export async function setSetting(key:string,value:string,d=db){
-  if(key==="theme"&&!["system","light","dark"].includes(value))throw new Error("Tema tidak valid.");
-  if(key!=="theme"&&key!=="displayName")throw new Error("Pengaturan tidak valid.");
-  if(value.length>80)throw new Error("Teks terlalu panjang.");await d.settings.put({key,value});
+  await d.settings.put(checkedSetting(key,value));
 }
 
 // The portable backup deliberately excludes transient operations and media/model jobs.
@@ -191,7 +198,7 @@ export function validateBackup(v:unknown):BackupData{
   const analyses=distinct(list(raw.analyses).map(v=>{const r=record(v);return {id:backupId(r.id),revision:revision(r.revision),draft:validateMeal(r.draft as MealInput),createdAt:timestamp(r.createdAt),...(r.convertedMealId===undefined?{}:{convertedMealId:backupId(r.convertedMealId)})};}),x=>x.id);
   if(raw.schemaVersion===1&&[...meals,...analyses.map(a=>a.draft)].some(m=>m.items.some(i=>i.portionSource&&i.portionSource.kind!=="household")))throw Error("Jenis porsi memerlukan cadangan versi 2.");
   const reviews=distinct(list(raw.reviews).map(v=>{const r=record(v),date=assertDate(r.date as string),status=r.status as Review;if(!["complete","partial","unreviewed"].includes(status))throw new Error("Status hari tidak valid.");return {date,status};}),x=>x.date);
-  const settings=distinct(list(raw.settings,10).map(v=>{const r=record(v);if(typeof r.value!=="string"||r.value.length>80||!["theme","displayName"].includes(r.key as string)||(r.key==="theme"&&!["system","light","dark"].includes(r.value)))throw new Error("Pengaturan tidak valid.");return {key:r.key as string,value:r.value};}),x=>x.key);
+  const settings=distinct(list(raw.settings,10).map(v=>{const r=record(v);return checkedSetting(r.key,r.value);}),x=>x.key);
   const tombstones=distinct(list(raw.tombstones).map(v=>{const r=record(v);if(r.kind!=="meal"&&r.kind!=="drink")throw new Error("Jenis penghapusan tidak valid.");return {id:backupId(r.id),kind:r.kind,revision:revision(r.revision),deletedAt:timestamp(r.deletedAt)} as Tombstone;}),x=>x.id);
   if(tombstones.some(t=>t.kind==="meal"?meals.some(m=>m.id===t.id):drinks.some(d=>d.id===t.id)))throw new Error("Data aktif bertentangan dengan riwayat penghapusan.");
   const ownerKeys=new Set([...meals.map(m=>"meal:"+m.id),...analyses.map(a=>"analysis:"+a.id)]);
