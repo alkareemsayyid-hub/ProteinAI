@@ -33,10 +33,13 @@ Synthetic text gate is exploratory and deliberately separate from Phase 04's 30 
 |---|---:|---:|---:|---:|
 | Qwen3-0.6B Q8_0, v1 (subset of previous 30) | 10 | 2 | 2 | 2 |
 | Qwen3-0.6B Q8_0, v2 | 10 | 4 | 4 | 2 |
+| Qwen3-1.7B Q8_0, v2 | 10 | 7 | 7 | 6 |
 
 V2 0.6B: median 6.799 s; p95 nearest-rank (n=10) 29.001 s; peak server RSS 1,228,595,200 bytes; Linux VM, six threads, no dedicated GPU. Eight extra and two missing reference matches in aggregate. Zero false-consume cases in this sample, not a safety guarantee. **FAIL semantic gate:** only 2/10 joint correct, improvement not enough. See [report](benchmarks/phase-05b2r-qwen3-0.6b-comparison.json). Do not recommend this text model as accurate.
 
-The Qwen3-1.7B Q8_0 candidate (Apache-2.0, official [Qwen repository](https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/tree/90862c4b9d2787eaed51d12237eafdfe7c5f6077)) is 1,834,426,016 bytes, SHA-256 `061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a`. It is not a required dependency, is not bundled or downloaded automatically, and must pass evaluation before recommendation. 1.7B comparison and challenge results are separate from the first measured 0.6B comparison.
+The Qwen3-1.7B Q8_0 candidate (Apache-2.0, official [Qwen repository](https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/tree/90862c4b9d2787eaed51d12237eafdfe7c5f6077)) is 1,834,426,016 bytes, SHA-256 `061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a`. It is not a required dependency, is not bundled or downloaded automatically, and must pass evaluation before recommendation. 1.7B comparison and challenge use the same frozen fixtures as v2 0.6B. For reproduction, set modelPath, modelSha256, modelId and modelRevision in a separate untracked local manifest; benchmark used 6 CPU threads, 4096 context, 180 s per-request timeout. The trusted server binary digest is recorded in each report. Do not automatically download or use either model in production.
+
+Qwen3-1.7B v2 matched comparison: 10/10 valid, 7/10 correct intent, 7/10 exact refs, 6/10 joint correct; no extra refs, three missing refs, zero false-consume classifications in this sample. Median 7.906 s, p95 26.343 s, peak server RSS 2,442,178,560 bytes (2.27 GiB), Linux development VM. [Report](benchmarks/phase-05b2r-qwen3-1.7b-comparison.json). It improves on 0.6B but is not qualified; both accuracy and real-device tests remain incomplete.
 
 No nutrition estimate, image recognition or device latency is validated by these text tests.
 
@@ -49,3 +52,14 @@ No nutrition estimate, image recognition or device latency is validated by these
 48/48 Node unit/integration tests (including local lexical matching and catalog provenance), 9/9 Python protocol/adapter tests, 8/8 Chromium end-to-end tests (including actual offline OCR and encrypted browser/Python synthetic interop), production TypeScript/Vite build passed. No tests use real user data. Real phone/laptop validation remains pending.
 
 Final responsive follow-up: rebuilt the production app and reran companion browser test at 360 px with no horizontal overflow. The lexical suggestion is selected explicitly offline, packet ciphertext does not contain source text, synthetic result leaves the journal unchanged. 1/1 targeted E2E rerun passed.
+
+### Independent synthetic challenge — Qwen3-1.7B v2
+
+10/10 valid structure, 6/10 correct intent, 6/10 exact candidate sets, 3/10 joint correct; three extra and three missing references, no false-consume classifications in this sample. Median 15.352 s, p95 32.035 s, Linux server peak RSS 2,438,733,824 bytes. [Report](benchmarks/phase-05b2r-qwen3-1.7b-challenge.json).
+
+| V2 across both 10-case sets (20 total) | Structure valid | Intent correct | Candidate exact | Joint |
+|---|---:|---:|---:|---:|
+| Qwen3-0.6B Q8_0 | 20 | 6 | 8 | 3 |
+| Qwen3-1.7B Q8_0 | 20 | 13 | 13 | 9 |
+
+**Final decision: neither model passes semantic qualification.** 1.7B is the better experimental candidate in this comparison, but still makes substantive errors on new cases (joint 3/10). Retain the explicit --experimental gate and proposal-only workflow. Do not request the owner to install a model as a required dependency or make text inference a prerequisite for the core journal or visual intake. Focus subsequent work on independently validated food-image observations, portion/reference resolution and deterministic nutrition math. Real Windows/Infinix resource tests and the Phase 04 visual/nutrition quantitative quality gate are still open.
