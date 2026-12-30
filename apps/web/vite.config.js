@@ -4,6 +4,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 export default defineConfig({
   base:"./",
+  build:{rollupOptions:{output:{manualChunks:{ui:["react","react-dom/client"],database:["dexie"]}}}},
   preview:{headers:{"Content-Security-Policy":"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"}},
   plugins:[{
     name:"protein-static-offline-shell",
