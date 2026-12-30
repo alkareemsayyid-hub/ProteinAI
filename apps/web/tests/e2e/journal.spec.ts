@@ -64,7 +64,7 @@ test("Coach reads today's journal offline and forgets the conversation",async({p
   await addManual(page,"Menu Coach");
   await expect(page.getByRole("heading",{name:"Detail konsumsi"})).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Menu Coach").first()).toBeVisible();
+  await expect(page.getByRole("button",{name:/Menu Coach/})).toBeVisible();
   await context.setOffline(true);
   const click=(name:string)=>page.getByRole("button",{name,exact:true}).click();
   await click("Coach Sein");
@@ -84,7 +84,7 @@ test("Coach reads today's journal offline and forgets the conversation",async({p
   await click("Kenapa?");
   await expect(answer).toContainText("satu per satu");
   await click("Hari Ini");
-  await expect(page.getByText("Menu Coach").first()).toBeVisible();
+  await expect(page.getByRole("button",{name:/Menu Coach/})).toBeVisible();
   await click("Coach Sein");
   await expect(page.locator("article")).toHaveCount(0);
 });
