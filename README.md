@@ -1,6 +1,6 @@
 # Protein AI — v0.3.0-rc.1
 
-Personal nutrition and hypertrophy journal, mobile-first and local-first. This is the integrated internal release candidate through Phase 06.3. The source branch is proposed for consolidation into main. Public release is pending clean installation, candidate browser regression, physical device and model qualification.
+Personal nutrition and hypertrophy journal, mobile-first and local-first. This is the integrated internal release candidate through Phase 06.3. The source branch is proposed for consolidation into main. Automated clean-build and browser regression passed in Linux. Public release is pending review, physical device tests, runtime notices and model qualification.
 
 - [Release candidate & deployment preparation](docs/PHASE-06.3.md)
 - [Physical device QA](docs/PHASE-06.2.md)
