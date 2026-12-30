@@ -134,3 +134,36 @@ test("T44 daily bounds include fixed meals and variable portions",()=>{
   const r=dayRange([meal,variable],"protein")!;
   assert.deepEqual([format(r.low,0),format(r.high,0)],["94","110"]);
 });
+
+import {weeklyInsights,weeklyDirection} from "../../../packages/domain/src/journal.ts";
+const weeklyDays=Array.from({length:28},(_,i)=>new Date(Date.UTC(2027,0,3-i)).toISOString().slice(0,10));
+const reviews=weeklyDays.map(date=>({date,status:"complete" as const}));
+const weeklyMeals=weeklyDays.map((date,i)=>({...meal,date,items:[{...meal.items[0],amount:i<7?"2":"1"}]}));
+test("T45: divide by eligible days per nutrient and keep missing weeks in place",()=>{
+  const data={reviews:reviews.slice(1),drinks:[],meals:weeklyMeals.filter((_,i)=>i<7||i>=14)};
+  data.meals[1]={...meal,date:weeklyDays[1],items:[{...meal.items[0],values:{energy:"160"}}]};
+  const weeks=weeklyInsights(data,weeklyDays[0],"protein");
+  assert.deepEqual(weeks.map(w=>w.count),[5,0,7,7]);
+  assert.equal(weeks[0].start,"2026-12-28");
+  assert.equal(format(weeks[0].mean!,0),"16");
+  assert.equal(weeks[1].mean,null);
+  assert.equal(weeklyDirection(weeks),null);
+  assert.equal(weeklyInsights(data,weeklyDays[0],"energy")[0].count,6);
+});
+test("compare only full non-estimated windows and recompute after edits",()=>{
+  const data={reviews,meals:weeklyMeals.map(m=>structuredClone(m)),drinks:[]};
+  const direction=()=>weeklyDirection(weeklyInsights(data,weeklyDays[0],"protein"));
+  assert.equal(direction(),1);
+  data.meals[0].items[0].evidence="estimated";
+  assert.equal(direction(),null);
+  for(const m of data.meals){m.items[0].amount="1";m.items[0].evidence="label";}
+  assert.equal(direction(),0);
+  data.meals[0].items[0].values.protein="0";
+  assert.equal(direction(),-1);
+});
+test("weekly water excludes other drinks, incomplete volumes and empty dates",()=>{
+  const water={name:"Air",date:weeklyDays[0],time:"12:00",kind:"water" as const,volumeMl:"500"};
+  const data={reviews,meals:[],drinks:[water,{...water,kind:"other" as const},{...water,date:weeklyDays[1],volumeMl:""}]};
+  const w=weeklyInsights(data,weeklyDays[0],"water")[0];
+  assert.equal(w.count,1);assert.equal(format(w.mean!,0),"500");
+});
