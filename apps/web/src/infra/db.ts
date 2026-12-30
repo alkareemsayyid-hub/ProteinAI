@@ -53,7 +53,11 @@ async function replaceItems(d:ProteinDB,mealId:string,items:MealInput["items"]){
     const {values,...rest}=i;
     // Namespaced IDs avoid collisions across distinct meals (including converted analyses).
     const itemId=mealId+"_"+i.id;
-    await d.items.add({...rest,id:itemId,mealId,position});
+    // Same transaction as the audit snapshots. All edits replace the whole row.
+    const projected={...rest,id:itemId,mealId,position,sourceValues:Object.fromEntries(
+      CODES.flatMap(code=>{const v=snapshot(i,code).sourceValue;return v===null?[]:[[code,v]];})
+    )};
+    await d.items.add(projected);
     await d.nutrientValues.bulkAdd(CODES.map(code=>({id:itemId+"_"+code,mealId,itemId,code,snapshot:snapshot(i,code)})));
   }
 }
@@ -66,12 +70,14 @@ async function writeMeal(d:ProteinDB,input:MealInput,id:string,revision:number,c
   if(input.drink)await d.drinks.add({id:"drink_"+id,mealId:id,revision,date:input.date,time:input.time,name:input.name,...input.drink});
   return {resultId:id,revision};
 }
-function hydrateMeals(heads:MealHead[],rows:ItemRow[],nutrients:NutrientRow[]):MealRecord[]{
-  const byMeal=new Map<string,ItemRow[]>(),byItem=new Map<string,NutrientRow[]>();
+type ProjectedItem=ItemRow&{sourceValues?:MealInput["items"][number]["values"]};
+function hydrateMeals(heads:MealHead[],rows:ProjectedItem[],nutrients:NutrientRow[]):MealRecord[]{
+  const byMeal=new Map<string,ProjectedItem[]>(),byItem=new Map<string,NutrientRow[]>();
   for(const i of rows){const list=byMeal.get(i.mealId)??[];list.push(i);byMeal.set(i.mealId,list);}
   for(const n of nutrients){const list=byItem.get(n.itemId)??[];list.push(n);byItem.set(n.itemId,list);}
   return heads.map(head=>({...head,items:(byMeal.get(head.id)??[]).sort((a,b)=>a.position-b.position).map(row=>{
-    const {mealId,id,position,...i}=row;
+    const {mealId,id,position,sourceValues,...i}=row;
+    if(sourceValues)return {...i,id:id.slice(head.id.length+1),values:sourceValues};
     const values:MealInput["items"][number]["values"]={};
     for(const n of byItem.get(id)??[])if(n.snapshot.sourceValue!==null)values[n.code]=n.snapshot.sourceValue;
     return {...i,id:id.slice(head.id.length+1),values};
@@ -79,7 +85,9 @@ function hydrateMeals(heads:MealHead[],rows:ItemRow[],nutrients:NutrientRow[]):M
 }
 export async function readAll(d=db){
   return d.transaction("r",[...transactionTables(d),d.settings],async()=>{
-    const [heads,rows,nutrients,drinks,targets,reviews,analyses,settings]=await Promise.all([d.meals.toArray(),d.items.toArray(),d.nutrientValues.toArray(),d.drinks.toArray(),d.targets.toArray(),d.dayReviews.toArray(),d.analyses.toArray(),d.settings.toArray()]);
+    const [heads,rows,drinks,targets,reviews,analyses,settings]=await Promise.all([d.meals.toArray(),d.items.toArray(),d.drinks.toArray(),d.targets.toArray(),d.dayReviews.toArray(),d.analyses.toArray(),d.settings.toArray()]);
+    // Old journals retain their original snapshot read path until rewritten.
+    const nutrients=rows.some((r:ProjectedItem)=>!r.sourceValues)?await d.nutrientValues.toArray():[];
     return {meals:hydrateMeals(heads,rows,nutrients),drinks,targets,reviews,analyses,settings};
   });
 }
