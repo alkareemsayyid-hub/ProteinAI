@@ -64,7 +64,7 @@ test("Coach reads today's journal offline and forgets the conversation",async({p
   await addManual(page,"Menu Coach");
   await expect(page.getByRole("heading",{name:"Detail konsumsi"})).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Menu Coach").first()).toBeVisible();
+  await expect(page.getByRole("button",{name:/Menu Coach/})).toBeVisible();
   await context.setOffline(true);
   const click=(name:string)=>page.getByRole("button",{name,exact:true}).click();
   await click("Coach Sein");
@@ -84,7 +84,7 @@ test("Coach reads today's journal offline and forgets the conversation",async({p
   await click("Kenapa?");
   await expect(answer).toContainText("satu per satu");
   await click("Hari Ini");
-  await expect(page.getByText("Menu Coach").first()).toBeVisible();
+  await expect(page.getByRole("button",{name:/Menu Coach/})).toBeVisible();
   await click("Coach Sein");
   await expect(page.locator("article")).toHaveCount(0);
 });
@@ -134,4 +134,48 @@ test("Coach memory requires consent, only suggests new volumes and forgets offli
   await expect(page.locator("article").first()).toContainText("1.300 ml");
   await click("Hari Ini");await water();
   await expect(page.getByText(/Tumbler penuh/)).toHaveCount(0);
+});
+
+test("active reminders and daily evaluation at 360px",async({page,context})=>{
+  await page.setViewportSize({width:360,height:800});
+  await page.clock.setFixedTime(new Date("2026-12-30T12:00:00Z"));
+  await today(page);
+  await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
+  await context.setOffline(true);
+  const click=(name:string)=>page.getByRole("button",{name,exact:true}).click();
+  const card=page.getByRole("region",{name:"Pengingat Coach"});
+  const schedule=async(kind:string)=>{
+    await click("Buka profil");
+    await page.getByLabel("Jenis pengingat").selectOption(kind);
+    await click("Simpan pengingat");
+    await expect(page.getByText("Jadwal tersimpan.")).toBeVisible();
+    await click("Kembali");
+  };
+  await expect(card).toHaveCount(0);
+  await schedule("review");
+  await expect(card).toContainText("udah makan");
+  await click("Tunda 15 menit");
+  await expect(card).toHaveCount(0);
+  await page.clock.setFixedTime(new Date("2026-12-30T12:15:00Z"));
+  await page.reload();
+  await expect(card).toBeVisible();
+  await click("Lewati hari ini");
+  await expect(card).toHaveCount(0);
+  await click("Buka profil");await click("Atur");
+  await page.getByLabel("Target minum (ml)").fill("500");
+  await page.getByLabel("Energi (kkal)").fill("40");
+  await click("Terapkan target");await click("Kembali");
+  await schedule("water");
+  await click("Catat minuman");await click("500 ml");await click("Simpan minuman");
+  await expect(page.getByRole("heading",{name:"Detail hari"})).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button",{name:/Air putih.*500/})).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await addManual(page,"Menu evaluasi");
+  await expect(page.getByRole("heading",{name:"Detail konsumsi"})).toBeVisible();
+  await page.reload();
+  await page.locator("summary").filter({hasText:"Evaluasi harian"}).click();
+  await expect(page.getByText("+200 kkal dari target.")).toBeVisible();
+  await expect(page.getByText("500 ml · Target 500 ml · Target tercapai")).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });

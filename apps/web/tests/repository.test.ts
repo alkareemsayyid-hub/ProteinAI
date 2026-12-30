@@ -106,3 +106,31 @@ test("Coach preferences round-trip, invalid restores are atomic and deletion sur
   d.close();await d.open();
   assert.equal(await d.settings.get("tumblerMl"),undefined);
 }));
+
+import {dayRange,reminderDue} from "../../../packages/domain/src/journal.ts";
+test("WIB reminders honor quiet hours, expiry, snooze and date rollover",()=>{
+  const due=(time:string,pause="",at="19:00")=>reminderDue("review|"+at+"|22:00|06:00","2026-12-30",time,pause);
+  assert.equal(due("18:59"),null);
+  assert.equal(due("19:00"),"review");
+  assert.equal(due("19:30"),null);
+  assert.equal(due("22:01","","21:55"),null);
+  assert.equal(due("05:15","","05:10"),null);
+  assert.equal(due("06:01","","05:55"),null);
+  assert.equal(due("19:14","2026-12-30|1155"),null);
+  assert.equal(due("19:15","2026-12-30|1155"),"review");
+  assert.equal(due("19:15","2026-12-30|1440"),null);
+  assert.equal(due("19:15","2026-12-29|1440"),"review");
+});
+test("reminder preferences validate before restore",()=>fixture(async d=>{
+  await setSetting("reminder","water|13:00|21:00|07:00",d);
+  await setSetting("pause","2026-12-30|1440",d);
+  const snapshot=await exportJournal(d);
+  await restoreJournal(snapshot,d);
+  for(const value of ["water|25:00|21:00|07:00","review","bad|12:00|12:00|12:00"])
+    assert.throws(()=>validateBackup({...snapshot,settings:[{key:"reminder",value}]}));
+}));
+test("T44 daily bounds include fixed meals and variable portions",()=>{
+  const variable:MealInput={...meal,items:[{...meal.items[0],amount:"90",values:{protein:"1"},portionSource:{kind:"range",low:"82",chosen:"90",high:"98",reason:"synthetic"}}]};
+  const r=dayRange([meal,variable],"protein")!;
+  assert.deepEqual([format(r.low,0),format(r.high,0)],["94","110"]);
+});
