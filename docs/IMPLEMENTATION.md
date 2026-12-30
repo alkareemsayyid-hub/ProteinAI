@@ -45,3 +45,7 @@ Rights-verified nutrition reference pack, actual label OCR browser worker, photo
 ## Phase 05B.1 checkpoint
 
 See [Nutrition database & local label OCR](PHASE-05B.1.md). This supersedes the Phase 05A notes that reference catalog/OCR/media are pending. Source-backed catalog, local OCR and temporary photo lifecycle are implemented; no food-image recognition or AI nutrient invention. Further Phase 05B work includes local companion and validated vision/portion/ingredient inference.
+
+## Phase 05B.2 checkpoint
+
+See [Local AI Companion](PHASE-05B.2.md). Experimental text classification and candidate proposals via encrypted offline file transfer, original protocol v1, one CPU worker and no AI journal writes. Model quality gate, visual model and real-device validation remain open.

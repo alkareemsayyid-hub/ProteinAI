@@ -1,0 +1,241 @@
+{
+  "modelId": "Qwen/Qwen3-0.6B-GGUF Q8_0",
+  "modelRevision": "23749fefcc72300e3a2ad315e1317431b06b590a",
+  "runtime": "llama.cpp CPU",
+  "promptVersion": "interpret-text-v1",
+  "cases": 30,
+  "valid": 30,
+  "intentCorrect": 4,
+  "candidateExact": 5,
+  "medianMs": 15092,
+  "maxMs": 62283,
+  "rows": [
+    {
+      "case": 1,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 10673
+    },
+    {
+      "case": 2,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 3956
+    },
+    {
+      "case": 3,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 3282
+    },
+    {
+      "case": 4,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 22785
+    },
+    {
+      "case": 5,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 49594
+    },
+    {
+      "case": 6,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 27222
+    },
+    {
+      "case": 7,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 7927
+    },
+    {
+      "case": 8,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 12182
+    },
+    {
+      "case": 9,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 25583
+    },
+    {
+      "case": 10,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 16232
+    },
+    {
+      "case": 11,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 14938
+    },
+    {
+      "case": 12,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 7960
+    },
+    {
+      "case": 13,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 7585
+    },
+    {
+      "case": 14,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 15246
+    },
+    {
+      "case": 15,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": true,
+      "durationMs": 62283
+    },
+    {
+      "case": 16,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 28993
+    },
+    {
+      "case": 17,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 16280
+    },
+    {
+      "case": 18,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 15530
+    },
+    {
+      "case": 19,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 11416
+    },
+    {
+      "case": 20,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 7590
+    },
+    {
+      "case": 21,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 34796
+    },
+    {
+      "case": 22,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 18557
+    },
+    {
+      "case": 23,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 28674
+    },
+    {
+      "case": 24,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 27059
+    },
+    {
+      "case": 25,
+      "valid": true,
+      "intentCorrect": true,
+      "candidateExact": true,
+      "durationMs": 19538
+    },
+    {
+      "case": 26,
+      "valid": true,
+      "intentCorrect": true,
+      "candidateExact": true,
+      "durationMs": 12185
+    },
+    {
+      "case": 27,
+      "valid": true,
+      "intentCorrect": true,
+      "candidateExact": true,
+      "durationMs": 9991
+    },
+    {
+      "case": 28,
+      "valid": true,
+      "intentCorrect": true,
+      "candidateExact": true,
+      "durationMs": 6633
+    },
+    {
+      "case": 29,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 11596
+    },
+    {
+      "case": 30,
+      "valid": true,
+      "intentCorrect": false,
+      "candidateExact": false,
+      "durationMs": 10784
+    }
+  ],
+  "jointCorrect": 4,
+  "p95Ms": 49594,
+  "scope": "Synthetic Indonesian text-only exploratory test; not held-out food-image or nutrient-accuracy validation",
+  "environment": {
+    "os": "Linux x86_64 (development VM)",
+    "logicalThreads": 9,
+    "configuredThreads": 6,
+    "contextSize": 4096,
+    "ramGiBTotal": 9.73,
+    "peakRam": "not measured",
+    "hardwareUserDevice": false
+  },
+  "runtimeBuild": "b13810 / 2bbde6cd1",
+  "modelSha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+  "serverExecutableSha256": "4623469679cad783e8b264cb40850e19777c6ee1928b602d9e22b63aca35f505",
+  "fixtureSha256": "4fd70c581d1e3b87fd5344fd15f072c399ee3ea28345fb61551e7e8fe623186f",
+  "acceptance": "NOT PASSED for automated intent/source decision; experimental manual review only"
+}

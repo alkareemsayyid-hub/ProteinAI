@@ -2,12 +2,16 @@ import Dexie, { type Table } from "dexie";
 import { assertDate, CODES, snapshot, validateMeal, validateDrink, validateTarget, type AnalysisRecord, type DrinkInput, type DrinkRecord, type ItemRow, type MealHead, type MealInput, type MealRecord, type NutrientRow, type Review, type TargetInput, type TargetRecord } from "../../../../packages/domain/src/journal.ts";
 import { mealCategory } from "../../../../packages/domain/src/time.ts";
 
+import { QUESTION_KEYS, type Identity, type JobPayload, type Result, type OwnerType } from "../../../../packages/contracts/companion.ts";
+export type CompanionJob=Identity&{kind:JobPayload["kind"];lastSeenAt:number;candidateIds:string[];catalogVersion:string;mediaIds:string[];remainingQuestions:number;state:"pending"|"proposed"|"failed"|"cancelled"|"expired"|"stale"|"clock-invalid";result?:Result};
+export type QuestionBudget={ownerKey:string;keys:string[]};
 type Receipt={id:string;digest:string;resultId:string;revision:number;createdAt:string};
 type Tombstone={id:string;kind:"meal"|"drink";revision:number;deletedAt:string};
 type DayReview={date:string;status:Review};
 type Setting={key:string;value:string};
 export type MediaRow={id:string;ownerType:"draft"|"meal"|"analysis";ownerId:string;role:"food"|"label";blob:Blob;expiresAt:number};
 export class ProteinDB extends Dexie {
+  jobs!:Table<CompanionJob,string>; questionBudgets!:Table<QuestionBudget,string>;
   media!:Table<MediaRow,string>;
   meals!:Table<MealHead,string>; items!:Table<ItemRow,string>; nutrientValues!:Table<NutrientRow,string>;
   drinks!:Table<DrinkRecord,string>; targets!:Table<TargetRecord,string>; analyses!:Table<AnalysisRecord,string>;
@@ -16,6 +20,7 @@ export class ProteinDB extends Dexie {
     super(name);
     this.version(1).stores({meals:"id,date,[date+time],updatedAt",items:"id,mealId",nutrientValues:"id,mealId,itemId,[itemId+code]",drinks:"id,date,mealId",targets:"id,effectiveDate",analyses:"id,createdAt,convertedMealId",processedOps:"id,createdAt",tombstones:"id,kind",dayReviews:"date",settings:"key"});
     this.version(2).stores({media:"id,[ownerType+ownerId],expiresAt"});
+    this.version(3).stores({jobs:"jobId,[ownerType+ownerId],expiresAt,state",questionBudgets:"ownerKey"});
   }
 }
 export const db=new ProteinDB();
@@ -27,7 +32,7 @@ function stable(v:unknown):string {
   return "{"+Object.entries(v).sort(([a],[b])=>a.localeCompare(b)).map(([k,val])=>JSON.stringify(k)+":"+stable(val)).join(",")+"}";
 }
 async function digest(v:unknown):Promise<string>{return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(stable(v))))).map(x=>x.toString(16).padStart(2,"0")).join("");}
-function transactionTables(d:ProteinDB){return [d.meals,d.items,d.nutrientValues,d.drinks,d.targets,d.analyses,d.processedOps,d.tombstones,d.dayReviews,d.media];}
+function transactionTables(d:ProteinDB){return [d.meals,d.items,d.nutrientValues,d.drinks,d.targets,d.analyses,d.processedOps,d.tombstones,d.dayReviews,d.media,d.jobs,d.questionBudgets];}
 async function operation(d:ProteinDB,id:string,payload:unknown,fn:()=>Promise<{resultId:string;revision:number}>){
   if(!/^[a-zA-Z0-9_-]{1,100}$/.test(id))throw new Error("ID operasi tidak valid.");
   const hash=await digest(payload);
@@ -81,7 +86,7 @@ export async function saveMeal(input:MealInput,opId:string,existing?:{id:string;
   const valid=validateMeal(input);
   return operation(d,opId,{kind:"meal",valid,existing:existing??null,draftOwner:draftOwner??null},async()=>{
     if(existing){const prev=await d.meals.get(existing.id);if(!prev||prev.revision!==existing.revision)throw new Error("Catatan berubah atau sudah dihapus. Buka kembali detailnya.");
-      return writeMeal(d,valid,prev.id,prev.revision+1,prev.createdAt);
+      await invalidateJobs(d,"meal",prev.id);return writeMeal(d,valid,prev.id,prev.revision+1,prev.createdAt);
     }
     const result=await writeMeal(d,valid,uuid(),1,now());if(draftOwner)await moveMedia(d,"draft",draftOwner,"meal",result.resultId);return result;
   });
@@ -89,7 +94,7 @@ export async function saveMeal(input:MealInput,opId:string,existing?:{id:string;
 export async function deleteMeal(id:string,revision:number,opId:string,d=db){
   return operation(d,opId,{kind:"deleteMeal",id,revision},async()=>{
     const prev=await d.meals.get(id);if(!prev||prev.revision!==revision)throw new Error("Catatan berubah atau sudah dihapus.");
-    await d.media.where("[ownerType+ownerId]").equals(["meal",id]).delete();await d.meals.delete(id);await d.items.where("mealId").equals(id).delete();await d.nutrientValues.where("mealId").equals(id).delete();await d.drinks.where("mealId").equals(id).delete();
+    await d.jobs.where("[ownerType+ownerId]").equals(["meal",id]).delete();await d.questionBudgets.delete("meal:"+id);await d.media.where("[ownerType+ownerId]").equals(["meal",id]).delete();await d.meals.delete(id);await d.items.where("mealId").equals(id).delete();await d.nutrientValues.where("mealId").equals(id).delete();await d.drinks.where("mealId").equals(id).delete();
     await d.tombstones.put({id,kind:"meal",revision:revision+1,deletedAt:now()});
     return {resultId:id,revision:revision+1};
   });
@@ -107,7 +112,7 @@ export async function convertAnalysis(id:string,revision:number,input:MealInput,
     if(a.convertedMealId){const m=await d.meals.get(a.convertedMealId);if(!m)throw new Error("Konsumsi hasil analisis sudah dihapus. Buat catatan baru secara eksplisit.");return {resultId:m.id,revision:m.revision};}
     if(a.revision!==revision)throw new Error("Analisis berubah.");
     const result=await writeMeal(d,valid,uuid(),1,now());
-    await moveMedia(d,"analysis",id,"meal",result.resultId);await d.analyses.update(id,{convertedMealId:result.resultId,revision:revision+1});return result;
+    await invalidateJobs(d,"analysis",id);const budget=await d.questionBudgets.get("analysis:"+id);if(budget)await d.questionBudgets.put({ownerKey:"meal:"+result.resultId,keys:budget.keys});await moveMedia(d,"analysis",id,"meal",result.resultId);await d.analyses.update(id,{convertedMealId:result.resultId,revision:revision+1});return result;
   });
 }
 export async function saveDrink(input:DrinkInput,opId:string,existing?:{id:string;revision:number},d=db){
@@ -145,11 +150,11 @@ export async function setSetting(key:string,value:string,d=db){
 
 // The portable backup deliberately excludes transient operations and media/model jobs.
 // It stores the input/snapshot basis and original IDs, never rounded UI totals.
-export type BackupData={schemaVersion:1;createdAt:string;meals:MealRecord[];drinks:DrinkRecord[];targets:TargetRecord[];analyses:AnalysisRecord[];reviews:DayReview[];settings:Setting[];tombstones:Tombstone[]};
+export type BackupData={schemaVersion:1;createdAt:string;meals:MealRecord[];drinks:DrinkRecord[];targets:TargetRecord[];analyses:AnalysisRecord[];reviews:DayReview[];settings:Setting[];tombstones:Tombstone[];questionBudgets?:QuestionBudget[]};
 export async function exportJournal(d=db):Promise<BackupData>{
   return d.transaction("r",[...transactionTables(d),d.settings],async()=>{
     const data=await readAll(d);
-    return {schemaVersion:1,createdAt:now(),meals:data.meals,drinks:data.drinks.filter(x=>!x.mealId),targets:data.targets,analyses:data.analyses,reviews:data.reviews,settings:data.settings,tombstones:await d.tombstones.toArray()};
+    return {schemaVersion:1,createdAt:now(),meals:data.meals,drinks:data.drinks.filter(x=>!x.mealId),targets:data.targets,analyses:data.analyses,reviews:data.reviews,settings:data.settings,tombstones:await d.tombstones.toArray(),questionBudgets:await d.questionBudgets.toArray()};
   });
 }
 function record(v:unknown):Record<string,unknown>{if(!v||typeof v!=="object"||Array.isArray(v))throw new Error("Data cadangan tidak valid.");return v as Record<string,unknown>;}
@@ -176,14 +181,16 @@ export function validateBackup(v:unknown):BackupData{
   const settings=distinct(list(raw.settings,10).map(v=>{const r=record(v);if(typeof r.value!=="string"||r.value.length>80||!["theme","displayName"].includes(r.key as string)||(r.key==="theme"&&!["system","light","dark"].includes(r.value)))throw new Error("Pengaturan tidak valid.");return {key:r.key as string,value:r.value};}),x=>x.key);
   const tombstones=distinct(list(raw.tombstones).map(v=>{const r=record(v);if(r.kind!=="meal"&&r.kind!=="drink")throw new Error("Jenis penghapusan tidak valid.");return {id:backupId(r.id),kind:r.kind,revision:revision(r.revision),deletedAt:timestamp(r.deletedAt)} as Tombstone;}),x=>x.id);
   if(tombstones.some(t=>t.kind==="meal"?meals.some(m=>m.id===t.id):drinks.some(d=>d.id===t.id)))throw new Error("Data aktif bertentangan dengan riwayat penghapusan.");
-  return {schemaVersion:1,createdAt:timestamp(raw.createdAt),meals,drinks,targets,analyses,reviews,settings,tombstones};
+  const ownerKeys=new Set([...meals.map(m=>"meal:"+m.id),...analyses.map(a=>"analysis:"+a.id)]);
+  const questionBudgets=raw.questionBudgets===undefined?[]:distinct(list(raw.questionBudgets).map(v=>{const r=record(v);if(typeof r.ownerKey!=="string"||!ownerKeys.has(r.ownerKey)||!Array.isArray(r.keys)||r.keys.length>3||new Set(r.keys).size!==r.keys.length||r.keys.some(k=>typeof k!=="string"||!(QUESTION_KEYS as readonly string[]).includes(k)))throw Error("Anggaran klarifikasi cadangan tidak valid.");return {ownerKey:r.ownerKey,keys:r.keys as string[]};}),q=>q.ownerKey);
+  return {schemaVersion:1,createdAt:timestamp(raw.createdAt),meals,drinks,targets,analyses,reviews,settings,tombstones,questionBudgets};
 }
 export async function restoreJournal(input:unknown,d=db){
   const data=validateBackup(input);
   await d.transaction("rw",[...transactionTables(d),d.settings],async()=>{
     for(const table of [...transactionTables(d),d.settings])await table.clear();
     for(const m of data.meals){await writeMeal(d,{...m,category:m.categoryMode==="auto"?"auto":m.category},m.id,m.revision,m.createdAt);await d.meals.update(m.id,{updatedAt:m.updatedAt});}
-    await d.drinks.bulkAdd(data.drinks);await d.targets.bulkAdd(data.targets);await d.analyses.bulkAdd(data.analyses);await d.dayReviews.bulkAdd(data.reviews);await d.settings.bulkAdd(data.settings);await d.tombstones.bulkAdd(data.tombstones);
+    await d.drinks.bulkAdd(data.drinks);await d.targets.bulkAdd(data.targets);await d.analyses.bulkAdd(data.analyses);await d.dayReviews.bulkAdd(data.reviews);await d.settings.bulkAdd(data.settings);await d.tombstones.bulkAdd(data.tombstones);await d.questionBudgets.bulkAdd(data.questionBudgets??[]);
   });
 }
 
@@ -206,3 +213,7 @@ async function moveMedia(d:ProteinDB,from:MediaRow["ownerType"],ownerId:string,t
   await purgeMedia(d);await d.media.where("[ownerType+ownerId]").equals([from,ownerId]).modify({ownerType:to,ownerId:newOwner});
 }
 export async function removeMedia(id:string,d=db){await d.media.delete(id);}
+
+async function invalidateJobs(d:ProteinDB,ownerType:OwnerType,ownerId:string){
+ await d.jobs.where("[ownerType+ownerId]").equals([ownerType,ownerId]).filter(j=>j.state==="pending"||j.state==="proposed"||j.state==="failed").modify(j=>{j.state="stale";delete j.result;});
+}

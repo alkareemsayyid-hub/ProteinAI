@@ -1,0 +1,644 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Protein AI Companion Protocol v1",
+  "description": "Structural contract only. Verify decoded byte caps, media hash/magic, timestamps and deadline, JCS digest, owner/revision, allowed references, budget and authenticated envelope independently. Model proposal never writes journal.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/job"
+    },
+    {
+      "$ref": "#/$defs/result"
+    },
+    {
+      "$ref": "#/$defs/envelope"
+    }
+  ],
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "dateTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "decimal": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,6})(\\.[0-9]{1,6})?$"
+    },
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "role": {
+          "enum": [
+            "main",
+            "angle",
+            "label",
+            "leftover",
+            "addition"
+          ]
+        },
+        "mime": {
+          "enum": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "contentB64": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+          "maxLength": 2796204
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/dateTime"
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "mime",
+        "contentB64",
+        "sha256",
+        "createdAt",
+        "expiresAt"
+      ]
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "factId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "kind": {
+          "enum": [
+            "user_confirmed_portion",
+            "user_confirmed_recipe",
+            "known_label",
+            "selected_ref",
+            "context"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "sourceRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "factId",
+        "kind",
+        "text",
+        "sourceRef"
+      ]
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "foodRefId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "sourceVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "condition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "foodRefId",
+        "displayName",
+        "sourceVersion",
+        "condition"
+      ]
+    },
+    "requestPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "recognize_food",
+            "read_label",
+            "interpret_text"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/media"
+          },
+          "minItems": 0,
+          "maxItems": 5
+        },
+        "candidateRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/candidate"
+          },
+          "minItems": 0,
+          "maxItems": 30
+        },
+        "validatedFacts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fact"
+          },
+          "minItems": 0,
+          "maxItems": 20
+        },
+        "remainingQuestions": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "catalogVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "kind",
+        "text",
+        "media",
+        "candidateRefs",
+        "validatedFacts",
+        "remainingQuestions",
+        "catalogVersion"
+      ]
+    },
+    "job": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "job"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "jobId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "ownerId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "ownerType": {
+          "enum": [
+            "meal",
+            "analysis"
+          ]
+        },
+        "baseRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "nonce": {
+          "$ref": "#/$defs/nonce"
+        },
+        "inputDigest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "payload": {
+          "$ref": "#/$defs/requestPayload"
+        }
+      },
+      "required": [
+        "type",
+        "protocolVersion",
+        "jobId",
+        "ownerId",
+        "ownerType",
+        "baseRevision",
+        "nonce",
+        "inputDigest",
+        "createdAt",
+        "expiresAt",
+        "payload"
+      ]
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "visible_food",
+            "image_role",
+            "portion_hint",
+            "label_text",
+            "uncertain"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "mediaId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidenceNote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        }
+      },
+      "required": [
+        "kind",
+        "text",
+        "mediaId",
+        "evidenceNote"
+      ]
+    },
+    "labelField": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "energy",
+            "protein",
+            "carbs",
+            "fat",
+            "addedSugar",
+            "totalSugar",
+            "fiber",
+            "sodium",
+            "saturatedFat",
+            "cholesterol",
+            "servingSize",
+            "servingsPerPackage"
+          ]
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/decimal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "enum": [
+            "kcal",
+            "g",
+            "mg",
+            "ug",
+            "ml",
+            "servings",
+            "package"
+          ]
+        },
+        "basis": {
+          "enum": [
+            "perServing",
+            "per100g",
+            "per100ml",
+            "perPackage",
+            "unknown"
+          ]
+        },
+        "rawText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "uncertain": {
+          "type": "boolean"
+        },
+        "mediaId": {
+          "$ref": "#/$defs/uuid"
+        }
+      },
+      "required": [
+        "code",
+        "value",
+        "unit",
+        "basis",
+        "rawText",
+        "uncertain",
+        "mediaId"
+      ]
+    },
+    "choice": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "foodRefId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "portionBasisHint": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        }
+      },
+      "required": [
+        "foodRefId",
+        "reason",
+        "portionBasisHint"
+      ]
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "questionKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "kind": {
+          "enum": [
+            "fact",
+            "photo"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        }
+      },
+      "required": [
+        "questionKey",
+        "kind",
+        "text"
+      ]
+    },
+    "proposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "proposed",
+            "partial",
+            "failed"
+          ]
+        },
+        "observations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/observation"
+          },
+          "minItems": 0,
+          "maxItems": 40
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/choice"
+          },
+          "minItems": 0,
+          "maxItems": 30
+        },
+        "labelFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/labelField"
+          },
+          "minItems": 0,
+          "maxItems": 40
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/question"
+          },
+          "minItems": 0,
+          "maxItems": 3
+        },
+        "intent": {
+          "enum": [
+            "consume",
+            "consult",
+            "correct",
+            "none",
+            "ambiguous"
+          ]
+        },
+        "unknownReason": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "status",
+        "observations",
+        "candidates",
+        "labelFields",
+        "questions",
+        "intent",
+        "unknownReason"
+      ]
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "result"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "jobId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "ownerId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "ownerType": {
+          "enum": [
+            "meal",
+            "analysis"
+          ]
+        },
+        "baseRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "nonce": {
+          "$ref": "#/$defs/nonce"
+        },
+        "inputDigest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "runtime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "modelId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "modelRevision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "promptVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400000
+        },
+        "proposal": {
+          "$ref": "#/$defs/proposal"
+        }
+      },
+      "required": [
+        "type",
+        "protocolVersion",
+        "jobId",
+        "ownerId",
+        "ownerType",
+        "baseRevision",
+        "nonce",
+        "inputDigest",
+        "createdAt",
+        "expiresAt",
+        "runtime",
+        "modelId",
+        "modelRevision",
+        "promptVersion",
+        "durationMs",
+        "proposal"
+      ]
+    },
+    "envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "magic": {
+          "const": "protein-ai"
+        },
+        "envelopeVersion": {
+          "const": 1
+        },
+        "kind": {
+          "enum": [
+            "job",
+            "result",
+            "backup"
+          ]
+        },
+        "kdf": {
+          "const": "PBKDF2-HMAC-SHA256"
+        },
+        "iterations": {
+          "const": 600000
+        },
+        "salt": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{22}$"
+        },
+        "cipher": {
+          "const": "AES-256-GCM"
+        },
+        "iv": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{16}$"
+        },
+        "ciphertext": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "minLength": 22,
+          "maxLength": 89478507
+        }
+      },
+      "required": [
+        "magic",
+        "envelopeVersion",
+        "kind",
+        "kdf",
+        "iterations",
+        "salt",
+        "cipher",
+        "iv",
+        "ciphertext"
+      ]
+    }
+  }
+}

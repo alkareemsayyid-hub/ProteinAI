@@ -10,3 +10,5 @@ export function searchCatalog(query:string):CatalogFood[]{
 export function catalogItem(f:CatalogFood,id:string):ItemInput{
   return {id,name:f.name,amount:"",basisAmount:"100",unit:"g",condition:f.condition,source:CATALOG_RELEASE+" · "+f.description+" · https://fdc.nal.usda.gov/food-details/"+f.fdcId+"/nutrients",evidence:"estimated",origin:{kind:"catalog",id:f.id,version:CATALOG_RELEASE},values:{...f.values}};
 }
+
+export function catalogById(id:string):CatalogFood|undefined{return CATALOG_DATA.find(f=>f.id===id);}
