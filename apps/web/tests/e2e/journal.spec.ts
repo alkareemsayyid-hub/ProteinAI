@@ -179,3 +179,30 @@ test("active reminders and daily evaluation at 360px",async({page,context})=>{
   await expect(page.getByText("500 ml · Target 500 ml · Target tercapai")).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
+
+test("weekly panel and Coach share offline coverage and review changes",async({page,context})=>{
+  await page.setViewportSize({width:360,height:800});
+  await today(page);
+  await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
+  await context.setOffline(true);
+  await addManual(page,"Menu mingguan");
+  await expect(page.getByRole("heading",{name:"Detail konsumsi"})).toBeVisible();
+  await page.reload();
+  const click=(name:string)=>page.getByRole("button",{name,exact:true}).click();
+  await click("Riwayat");
+  const panel=page.getByRole("region",{name:"Ringkasan mingguan"});
+  await expect(panel).toContainText("Belum ada rata-rata");
+  await panel.getByRole("button",{name:/Perlu tinjauan/}).last().click();
+  await page.getByLabel("Kelengkapan hari").selectOption("complete");
+  await expect(page.getByLabel("Kelengkapan hari")).toHaveValue("complete");
+  await click("Kembali");
+  await expect(panel).toContainText("12 g/hari · 1 dari 7 hari");
+  await page.getByLabel("Indikator tren").selectOption("addedSugar");
+  await expect(panel).toContainText("Data kurang");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await click("Coach Sein");await click("Tren protein");
+  const answer=page.locator("article").first();
+  await expect(answer).toContainText("12 g/hari · 1 dari 7 hari");
+  await click("Kenapa?");
+  await expect(answer).toContainText("Hari kosong");
+});
