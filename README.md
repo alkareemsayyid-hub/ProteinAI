@@ -1,7 +1,8 @@
-# Protein AI — v0.3.0-rc.2
+# Protein AI — v0.3.0-rc.3
 
-Personal nutrition and hypertrophy journal, mobile-first and local-first. This is the integrated internal release candidate through Phase 07.1. RC1 was consolidated into main. Automated clean-build and browser regression passed in Linux. Public release is pending review, physical device tests, runtime notices and model qualification.
+Personal nutrition and hypertrophy journal, mobile-first and local-first. This is the integrated internal release candidate through Phase 07.1. RC2 was consolidated into main; RC3 refines the navigation, Coach, dashboard and profile. Automated clean-build and browser regression passed in Linux. Public release is pending review, physical device tests, runtime notices and model qualification.
 
+- [RC3 UI/UX refinement](docs/UI-REFINEMENT-RC3.md)
 - [Internal deployment & PWA installation](docs/PHASE-07.1.md)
 - [Release candidate & deployment preparation](docs/PHASE-06.3.md)
 - [Physical device QA](docs/PHASE-06.2.md)
