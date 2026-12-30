@@ -2,6 +2,7 @@
 
 Personal nutrition and hypertrophy journal, mobile-first and local-first. This is the integrated internal release candidate through Phase 07.1. RC2 was consolidated into main; RC3 refines the navigation, Coach, dashboard and profile. Automated clean-build and browser regression passed in Linux. Public release is pending review, physical device tests, runtime notices and model qualification.
 
+- [Device testing & user feedback (Phase 07.2)](docs/PHASE-07.2.md)
 - [RC3 UI/UX refinement](docs/UI-REFINEMENT-RC3.md)
 - [Internal deployment & PWA installation](docs/PHASE-07.1.md)
 - [Release candidate & deployment preparation](docs/PHASE-06.3.md)
