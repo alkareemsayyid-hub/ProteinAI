@@ -52,3 +52,7 @@ In the manual journal use **Cari bahan di database gizi** for a source-backed pe
 ### Phase 05B.2: local AI Companion (experimental)
 
 Open **Coach Sein → AI Companion**, **Data dan privasi → AI Companion** or a saved meal/check detail. Select the text and catalog candidates, export a password-protected .proteinjob, process on the laptop, then import the encrypted .proteinresult. No network inference or automatic journal writes. Model setup and benchmark instructions: [Phase 05B.2](docs/PHASE-05B.2.md).
+
+### Phase 05B.2R: reliability refinement
+
+The companion now suggests matching catalog terms from typed text locally, with explicit selection. The v2 model prompt uses small indexed outputs and deterministic clarification rules; the model remains experimental, with no automatic nutrition estimates or journal changes. See [integration and benchmark notes](docs/PHASE-05B.2R.md).

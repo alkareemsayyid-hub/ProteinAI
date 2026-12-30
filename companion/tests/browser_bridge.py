@@ -8,7 +8,7 @@ if __name__=="__main__":
     # fixed synthetic passphrase, never real user password supplied via argv
     password="synthetic-browser-passphrase"
     job=validate_job(read_encrypted(sys.argv[1],password,"job"))
-    output={"intent":"consult","candidateIds":[job["payload"]["candidateRefs"][0]["foodRefId"]],"questionKeys":["portion"]}
+    output={"intent":"B","foods":[1]}
     proposal=normalize_output(output,job)
     result=make_result(job,proposal,None,0);result["runtime"]="synthetic browser bridge";result["modelId"]="fixture only"
     write_encrypted(Path(sys.argv[2]),encrypt(result,password,"result"))

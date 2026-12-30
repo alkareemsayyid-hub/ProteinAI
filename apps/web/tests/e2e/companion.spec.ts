@@ -11,7 +11,7 @@ test("offline encrypted browser → Python → browser proposal; zero journal wr
  await page.getByLabel("Nama makanan").fill("Cek AI sintetis");await page.getByLabel("Energi komponen 1").fill("160");await page.getByRole("button",{name:"Hitung gizi",exact:true}).click();
  await expect(page.getByRole("heading",{name:"Hasil cek gizi"})).toBeVisible();
  await page.getByRole("button",{name:"Analisis teks via laptop"}).click();await expect(page.getByRole("heading",{name:"AI Companion"})).toBeVisible();await context.setOffline(true);
- await page.getByLabel("Teks yang akan dianalisis").fill("Berapa gizi nasi putih?");await page.getByLabel("Cari kandidat bahan").fill("nasi putih");await page.getByLabel("Nasi putih matang tanpa garam",{exact:true}).check();
+ await page.getByLabel("Teks yang akan dianalisis").fill("Berapa gizi nasi putih?");await expect(page.getByRole("heading",{name:"Referensi yang disebut dalam teks"})).toBeVisible();await expect(page.getByText("1 referensi dipilih")).toHaveCount(0);await page.getByRole("button",{name:/Nasi putih matang tanpa garam.*kata: nasi putih/}).click();await expect(page.getByText("1 referensi dipilih",{exact:false})).toBeVisible();
  await page.getByLabel("Frasa sandi paket (minimal 12 karakter)").fill("synthetic-browser-passphrase");await page.getByLabel("Ulangi frasa sandi paket").fill("synthetic-browser-passphrase");
  const dir=mkdtempSync(join(tmpdir(),"protein-companion-e2e-"));
  try{
@@ -19,7 +19,7 @@ test("offline encrypted browser → Python → browser proposal; zero journal wr
   expect(readFileSync(input,"utf8")).not.toContain("Berapa gizi nasi putih");
   const proc=spawnSync("python",["tests/browser_bridge.py",input,output],{cwd:resolve("companion"),env:{...process.env,PYTHONPATH:"."},encoding:"utf8",timeout:30000});expect(proc.status,proc.stderr).toBe(0);
   await page.getByLabel("File hasil AI").setInputFiles(output);await page.getByLabel("Frasa sandi hasil").fill("synthetic-browser-passphrase");await page.getByRole("button",{name:"Impor dan periksa"}).click();
-  await expect(page.getByText("Hasil tervalidasi. Jurnal tidak berubah.")).toBeVisible();await expect(page.getByText("Usulan tersedia")).toBeVisible();await expect(page.getByText("Nasi putih matang tanpa garam",{exact:true}).last()).toBeVisible();await expect(page.getByText("Berapa porsi atau berat yang benar-benar dimakan?",{exact:false})).toBeVisible();
+  await expect(page.getByText("Hasil tervalidasi. Jurnal tidak berubah.")).toBeVisible();await expect(page.getByText("Usulan tersedia")).toBeVisible();await expect(page.getByText("Nasi putih matang tanpa garam",{exact:true}).last()).toBeVisible();await expect(page.getByText("Usulan niat: konsultasi (belum diterapkan)",{exact:false})).toBeVisible();await expect(page.getByText("Hal yang perlu diklarifikasi")).toHaveCount(0);
   await page.getByRole("button",{name:"Buka catatan terkait"}).click();await expect(page.getByRole("heading",{name:"Hasil cek gizi"})).toBeVisible();await page.reload();await expect(page.getByText("Belum ada konsumsi tercatat")).toBeVisible();expect(external).toEqual([]);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });

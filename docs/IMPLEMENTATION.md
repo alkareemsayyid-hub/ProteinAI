@@ -49,3 +49,7 @@ See [Nutrition database & local label OCR](PHASE-05B.1.md). This supersedes the 
 ## Phase 05B.2 checkpoint
 
 See [Local AI Companion](PHASE-05B.2.md). Experimental text classification and candidate proposals via encrypted offline file transfer, original protocol v1, one CPU worker and no AI journal writes. Model quality gate, visual model and real-device validation remain open.
+
+## Phase 05B.2R checkpoint
+
+See [Companion integration and text reliability](PHASE-05B.2R.md). Reintegrates the stacked Phase 05B.2 review into main's baseline and improves local reference suggestions, prompt and bounded clarifications. Text semantic qualification remains gated separately from vision, portion and numeric nutrition accuracy.

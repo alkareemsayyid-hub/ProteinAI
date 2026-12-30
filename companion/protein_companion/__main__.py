@@ -1,4 +1,4 @@
-import argparse, getpass, json, math, os, platform, statistics, sys, time, uuid
+import argparse, getpass, hashlib, json, math, os, platform, statistics, sys, time, uuid
 from pathlib import Path
 from .adapter import LocalServer, ModelUnavailable, load_config, failed, PROMPT_VERSION
 from .protocol import (canonical, digest, encrypt, identity, now_ms, read_encrypted, stamp, validate_job,
@@ -70,20 +70,43 @@ def benchmark(args):
     if len(raw)>1024*1024:raise ValueError("FIXTURES_TOO_LARGE")
     cases=json.loads(raw)
     if not isinstance(cases,list) or not 1<=len(cases)<=1000:raise ValueError("FIXTURES_INVALID")
-    cases=cases[:args.limit];rows=[]
+    ids=[case["caseId"] for case in cases]
+    if len(set(ids))!=len(ids) or any(not isinstance(x,str) or not x or len(x)>100 for x in ids):raise ValueError("FIXTURES_INVALID")
+    selected=getattr(args,"case_id",None)
+    if selected:
+        if len(set(selected))!=len(selected) or not set(selected)<=set(ids):raise ValueError("FIXTURES_INVALID")
+        cases=[case for case in cases if case["caseId"] in selected]
+    cases=cases[:args.limit];rows=[];peak_rss=None
+    memory=memory_status()
     with LocalServer(c) as engine:
         for i,case in enumerate(cases):
             j=case_job(case);t=time.monotonic();valid=True
             try: p=engine.infer(j);valid=p["status"]!="failed"
             except Exception:valid=False;p=failed("benchmark_invalid")
-            row={"case":i+1,"valid":valid,"intentCorrect":valid and p["intent"]==case["expectedIntent"],
-              "candidateExact":valid and sorted(x["foodRefId"] for x in p["candidates"])==sorted(case["expectedRefs"]),
+            expected=set(case["expectedRefs"]); actual={x["foodRefId"] for x in p["candidates"]}
+            row={"case":i+1,"caseId":case["caseId"],"expectedIntent":case["expectedIntent"],
+              "valid":valid,"intentCorrect":valid and p["intent"]==case["expectedIntent"],
+              "candidateExact":valid and actual==expected,"falseConsume":valid and p["intent"]=="consume" and case["expectedIntent"]!="consume",
+              "extraRefs":len(actual-expected),"missingRefs":len(expected-actual),
               "durationMs":round((time.monotonic()-t)*1000)}
             rows.append(row);print(f"Case {i+1}/{len(cases)}: valid={valid}, intent={row['intentCorrect']}, refs={row['candidateExact']}, ms={row['durationMs']}",flush=True)
-    report={"modelId":c["modelId"],"modelRevision":c["modelRevision"],"runtime":"llama.cpp CPU","promptVersion":PROMPT_VERSION,
+            # Linux VmHWM reports process RSS peak, not total system/pinned RAM.
+            try:
+                line=next(x for x in Path(f"/proc/{engine.child.pid}/status").read_text().splitlines() if x.startswith("VmHWM:"))
+                peak_rss=max(peak_rss or 0,int(line.split()[1])*1024)
+            except (OSError,ValueError,StopIteration):pass
+    report={"modelId":c["modelId"],"modelRevision":c["modelRevision"],"modelSha256":c["modelSha256"],
+      "serverSha256":c["serverSha256"],"runtime":"llama.cpp CPU","promptVersion":PROMPT_VERSION,
+      "fixtureSha256":hashlib.sha256(raw).hexdigest(),"threads":c["threads"],"contextSize":c["contextSize"],
+      "environment":{"os":platform.system(),"architecture":platform.machine(),"logicalCPUs":os.cpu_count(),
+        "totalMemoryBytes":memory[0] if memory else None,"peakServerRSSBytes":peak_rss},
       "cases":len(rows),"valid":sum(r["valid"] for r in rows),"intentCorrect":sum(r["intentCorrect"] for r in rows),"candidateExact":sum(r["candidateExact"] for r in rows),
-      "jointCorrect":sum(r["intentCorrect"] and r["candidateExact"] for r in rows),"medianMs":round(statistics.median(r["durationMs"] for r in rows)),
-      "p95Ms":sorted(r["durationMs"] for r in rows)[math.ceil(.95*len(rows))-1],"maxMs":max(r["durationMs"] for r in rows),"rows":rows}
+      "jointCorrect":sum(r["intentCorrect"] and r["candidateExact"] for r in rows),
+      "falseConsume":sum(r["falseConsume"] for r in rows),"extraRefs":sum(r["extraRefs"] for r in rows),"missingRefs":sum(r["missingRefs"] for r in rows),
+      "medianMs":round(statistics.median(r["durationMs"] for r in rows)),
+      "p95Ms":sorted(r["durationMs"] for r in rows)[math.ceil(.95*len(rows))-1],"maxMs":max(r["durationMs"] for r in rows),
+      "rows":rows}
+
     print(json.dumps(report,ensure_ascii=False,indent=2))
     if args.output:
         write_encrypted(args.output,json.dumps(report,ensure_ascii=False,indent=2)) # sanitized metrics, not ciphertext or private content
@@ -93,7 +116,7 @@ def main():
     sub=p.add_subparsers(dest="command",required=True)
     a=sub.add_parser("doctor");a.add_argument("--inference",action="store_true")
     a=sub.add_parser("process");a.add_argument("input");a.add_argument("--output");a.add_argument("--experimental",action="store_true",help="Explicit opt-in to unqualified model; proposals only")
-    a=sub.add_parser("benchmark");a.add_argument("fixtures");a.add_argument("--limit",type=int,default=30,choices=range(1,1001));a.add_argument("--output")
+    a=sub.add_parser("benchmark");a.add_argument("fixtures");a.add_argument("--limit",type=int,default=30,choices=range(1,1001));a.add_argument("--output");a.add_argument("--case-id",action="append",help="Select named synthetic cases (repeatable, retains fixture order)")
     args=p.parse_args()
     try: {"doctor":doctor,"process":process,"benchmark":benchmark}[args.command](args)
     except KeyboardInterrupt:print("Dibatalkan.",file=sys.stderr);return 130

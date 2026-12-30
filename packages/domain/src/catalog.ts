@@ -12,3 +12,17 @@ export function catalogItem(f:CatalogFood,id:string):ItemInput{
 }
 
 export function catalogById(id:string):CatalogFood|undefined{return CATALOG_DATA.find(f=>f.id===id);}
+
+// Lexical lookup runs locally and suggests candidates only, never consumption,
+// serving size, preparation or ingredient composition. Full token boundaries
+// avoid matching words like "nasional" to "nasi". Keep distinct alternatives.
+export function suggestCatalogFromText(text:string):{food:CatalogFood;matchedTerm:string}[]{
+  const haystack=" "+norm(text.slice(0,4000))+" ";
+  return CATALOG_DATA.flatMap(food=>{
+    const match=[food.name,...food.aliases].filter(term=>{
+      const normalized=norm(term);
+      return normalized.length>=2&&normalized!=="tahu"&&haystack.includes(" "+normalized+" ");
+    }).sort((a,b)=>norm(b).length-norm(a).length)[0];
+    return match?[{food,matchedTerm:match}]:[];
+  }).sort((a,b)=>norm(b.matchedTerm).length-norm(a.matchedTerm).length).slice(0,8);
+}
