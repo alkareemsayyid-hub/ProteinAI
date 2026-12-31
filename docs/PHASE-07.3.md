@@ -1,6 +1,6 @@
 # Phase 07.3 · Bug fixing, UI/UX polishing & final optimization
 
-**Status:** RC4 local candidate staged; automated regression passed; physical-device and publication gates remain open. RC4 is not a public release. Existing private hosted RC3 is unchanged.
+**Status as of 31 December 2026.** RC4 is deployed for internal testing. See [Phase 07.3E](PHASE-07.3E.md) for deployment evidence, the header mismatch and device validation. Public release remains on hold.
 
 ## Changes
 
@@ -52,8 +52,8 @@ Use Node 24+, a working Chromium executable (or Playwright Chromium), and the co
 | Issue | Disposition |
 |---|---|
 | QA-072-01 | Browser regression passed; verify on Infinix Note 30 and Windows 11 with genuine keyboard, rotation and standalone mode before closing. |
-| QA-072-02 | Private hosted RC4 deployment and actual authenticated headers/service worker/cache behavior not verified. |
+| QA-072-02 | Internal deployment succeeded. HTTP checks found missing headers and different cache directives. Verify the browser session and resolve the mismatch before public release. |
 | QA-072-03 | Device worksheets, physical 30-sample benchmarks, heavy-process status, screen-reader, backup/restore, camera fallback and owner feedback pending. |
 | Model qualification | Experimental companion/vision restrictions unchanged. No AI journal writes. |
 
-Follow the isolated synthetic QA protocol in [Phase 07.2](PHASE-07.2.md) and [Phase 06.2](PHASE-06.2.md), substituting the RC4 bundle identity only after the owner authorizes its private deployment. No real records, credentials, backups, telemetry or model weights are included. No billing, external API or schema change. Do not merge stacked branches or publish publicly without owner direction.
+Follow the isolated synthetic QA protocol in [Phase 07.2](PHASE-07.2.md) and [Phase 06.2](PHASE-06.2.md), using the [RC4 bundle and device worksheets](PHASE-07.3E.md). No real records, credentials, backups, telemetry or model weights are included. No billing, external API or schema change. Do not merge stacked branches or publish publicly without owner direction.

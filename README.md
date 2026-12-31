@@ -1,7 +1,8 @@
 # Protein AI — v0.3.0-rc.4
 
-Personal nutrition and hypertrophy journal, mobile-first and local-first. This branch stages the internal RC4 candidate through Phase 07.3. RC2 was consolidated into main; RC3 refined the navigation, Coach, dashboard and profile. RC4 addresses the short-viewport Coach send overlap and optimizes history rendering. Local automated checks passed; the private hosted site remains RC3, and public release is on hold pending physical device evidence, authenticated hosting checks, review and model qualification.
+Personal nutrition and hypertrophy journal, mobile-first and local-first. RC4 is deployed for internal testing in Phase 07.3E. RC2 was consolidated into main; RC3 refined the navigation, Coach, dashboard and profile. RC4 addresses the short-viewport Coach send overlap and optimizes history rendering. Local automated checks passed. Use synthetic data only during QA. Public release remains on hold pending a hosting header fix, device evidence, review and model qualification.
 
+- [RC4 internal deployment and device validation (Phase 07.3E)](docs/PHASE-07.3E.md)
 - [RC4 bug fixes, UI/UX polishing & optimization (Phase 07.3)](docs/PHASE-07.3.md)
 - [Device testing & user feedback (Phase 07.2)](docs/PHASE-07.2.md)
 - [RC3 UI/UX refinement](docs/UI-REFINEMENT-RC3.md)

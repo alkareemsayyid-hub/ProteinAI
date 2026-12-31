@@ -20,6 +20,25 @@ test("candidate staging and device evidence fail closed",()=>{
     success(["stage"]);success(["stage"]);success(["verify"]);
     const candidate=join(temp,"private-data/candidates",version);
     const meta=JSON.parse(readFileSync(join(candidate,"manifest.json"),"utf8"));
+    success(["worksheets"]);
+    const blanks=["windows","infinix"].map(name=>join(candidate,"worksheets",name+".json"));
+    for(const file of blanks){
+      const sheet=JSON.parse(readFileSync(file,"utf8"));
+      assert.equal(sheet.bundleSha256,meta.bundleSha256);
+      assert.equal(sheet.browserVersion,"");
+      assert.equal(sheet.device,"");
+      assert.equal(sheet.os,"");
+      assert.equal(Object.keys(sheet.checks).length,8);
+      assert(Object.values(sheet.checks).every(v=>v===null));
+      for(const key of ["openMs","saveMs","heavyStatusMs"])
+        assert.deepEqual(sheet.timings[key],Array(30).fill(null));
+    }
+    failure(["devices",...blanks]);
+    const partial=JSON.parse(readFileSync(blanks[0],"utf8"));
+    partial.checks.rotation=false;
+    writeFileSync(blanks[0],JSON.stringify(partial));
+    success(["worksheets"]);
+    assert.deepEqual(JSON.parse(readFileSync(blanks[0],"utf8")),partial);
     const worksheet={
       bundleSha256:meta.bundleSha256,device:"Windows QA synthetic",os:"Windows 11",browserVersion:"synthetic",
       syntheticMeals:1000,
@@ -39,5 +58,6 @@ test("candidate staging and device evidence fail closed",()=>{
     const changed=join(candidate,"site/index.html");
     writeFileSync(changed,readFileSync(changed,"utf8")+"changed");
     failure(["verify"]);
+    failure(["worksheets"]);
   }finally{rmSync(temp,{recursive:true,force:true});}
 });

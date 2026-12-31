@@ -76,6 +76,25 @@ if(cmd==="stage"){
   console.log("Local candidate (unpublished)",root,manifest.bundleSha256,manifest.fileCount,"files",manifest.totalBytes,"bytes");
 }else if(cmd==="verify"){
   const m=checkedCandidate();console.log(m.version,m.bundleSha256,m.fileCount,"files",m.totalBytes,"bytes verified");
+}else if(cmd==="worksheets"){
+  const m=checkedCandidate();
+  const template=spawnSync(process.execPath,["scripts/device-results.mjs"],{encoding:"utf8"});
+  assert.equal(template.status,0,template.stderr);
+  const blank=JSON.parse(template.stdout);
+  const folder=join(root,"worksheets");
+  mkdirSync(folder,{recursive:true});
+  for(const name of ["infinix","windows"]){
+    const path=join(folder,name+".json");
+    const sheet={...blank,bundleSha256:m.bundleSha256};
+    try{
+      writeFileSync(path,JSON.stringify(sheet,null,2)+"\n",{flag:"wx"});
+      console.log("Created blank worksheet",path);
+    }catch(error){
+      if(error.code!=="EEXIST")throw error;
+      console.log("Kept existing worksheet",path);
+    }
+  }
+  console.log("Fill in real device details and measurements before running rc:devices.");
 }else if(cmd==="devices"){
   const m=checkedCandidate(),reports=process.argv.slice(3);
   assert.equal(reports.length,2,"Provide Windows and Infinix worksheet paths");
@@ -91,4 +110,4 @@ if(cmd==="stage"){
     assert.equal(result.status,0,"Device checks incomplete or failed");
   }
   console.log("Both worksheets match staged candidate. Review actual evidence before publication.");
-}else throw Error("Use stage, verify, or devices");
+}else throw Error("Use stage, verify, worksheets, or devices");
