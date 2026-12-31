@@ -1,6 +1,6 @@
 # Phase 07.3 · Bug fixing, UI/UX polishing & final optimization
 
-**Status as of 31 December 2026.** RC4 is deployed for internal testing. See [Phase 07.3E](PHASE-07.3E.md) for deployment evidence, the header mismatch and device validation. Public release remains on hold.
+**RC4 checkpoint.** For current status see [RC5 validation](PHASE-07.3F.md). See [Phase 07.3E](PHASE-07.3E.md) for deployment evidence, the header mismatch and device validation. Public release remains on hold.
 
 ## Changes
 

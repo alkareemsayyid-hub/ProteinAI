@@ -64,4 +64,4 @@ See [Mixed Dish & Portion Intelligence](PHASE-05B.4.md). Five deterministic menu
 
 ## Phase 07.3 checkpoint
 
-See [RC4 polishing and regression validation](PHASE-07.3.md). The [RC4 internal deployment](PHASE-07.3E.md) is ready for device testing. The draft PR remains unmerged. QA-072-01 passes the short-viewport browser regression without manual scroll assistance. Physical IME, installed PWA, device performance and model qualification still require verification. The live response header mismatch remains open.
+[RC4 polishing](PHASE-07.3.md) addresses the Coach send target on short viewports. [RC4 deployment](PHASE-07.3E.md) revealed missing response headers. [RC5 security and device validation](PHASE-07.3F.md) supersedes that deployment. The live HTTP checks now pass. Signed-in browser behavior, physical keyboard, standalone installation, accessibility, device performance, owner review and model qualification remain open. The pull request is still a draft.

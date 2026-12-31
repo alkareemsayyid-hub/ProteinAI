@@ -1,6 +1,6 @@
 # Phase 07.3E · Deployment internal dan pengujian perangkat RC4
 
-Build `0.3.0-rc.4` sudah terpasang untuk pengujian internal. Gunakan data uji sintetis selama verifikasi. Rilis publik masih ditahan.
+Catatan historis RC4. Kandidat aktif dan panduan uji terbaru ada di [Phase 07.3F](PHASE-07.3F.md). Gunakan data uji sintetis selama verifikasi. Rilis publik masih ditahan.
 
 ## Uji singkat di Infinix Note 30 dan Windows 11
 
@@ -19,7 +19,7 @@ Build `0.3.0-rc.4` sudah terpasang untuk pengujian internal. Gunakan data uji si
 | Respons live | Pemeriksaan HTTP mengembalikan `0.3.0-rc.4`. Semua 27 aset non-HTML yang disajikan cocok dengan SHA-256 lokal, termasuk `sw.js`, manifest, JavaScript, CSS, ikon, font, dan aset OCR. File konfigurasi `_headers` diperiksa di arsip saja. |
 | HTML live | `/index.html` mengembalikan 307 ke `/` di origin yang sama. Halaman utama mengembalikan 200 dan memuat tag asli beserta satu skrip inline tambahan. HTML live berbeda dari HTML build. |
 
-## QA-072-02 masih terbuka
+## QA-072-02 saat pengujian RC4
 
 Pada pemeriksaan HTTP, respons halaman utama tidak menyertakan Content-Security-Policy, Referrer-Policy, Permissions-Policy, X-Content-Type-Options atau X-Robots-Tag yang ditetapkan di `_headers`. Halaman utama, `sw.js`, `release.json` dan sampel CSS mengirim `Cache-Control: public, max-age=0, must-revalidate`. Konfigurasi build meminta `no-cache` untuk halaman utama, worker dan metadata, serta cache immutable untuk aset bernama hash. Respons saat diuji lewat browser pada perangkat fisik masih perlu diperiksa.
 
