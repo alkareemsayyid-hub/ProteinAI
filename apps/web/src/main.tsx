@@ -21,11 +21,19 @@ import "./shell.css";
 
 type Route={name:"companion";ownerType?:"meal"|"analysis";ownerId?:string;kind?:"interpret_text"|"recognize_food"}|{name:"reviewVisual";ownerType:"meal"|"analysis";id:string;revision:number;items:ItemInput[]}|{name:"today"|"history"|"coach"|"add"|"profile"|"coachMemory"|"reminders"|"target"|"privacy"|"backup"}|{name:"day";date:string}|{name:"log"|"check"|"capture";date:string}|{name:"meal"|"analysis";id:string}|{name:"edit"|"editAnalysis"|"convert"|"editDrink";id:string;revision:number}|{name:"water"|"sugar";date:string};
 const categoryNames={sarapan:"Sarapan",siang:"Makan siang",malam:"Makan malam",camilan:"Camilan",auto:"Otomatis"};
-const num=(n:Rational|null,places=1)=>n===null?"—":new Intl.NumberFormat("id-ID",{maximumFractionDigits:places}).format(Number(format(n,places)));
+const numberFormats=new Map<number,Intl.NumberFormat>();
+function num(n:Rational|null,places=1){
+  if(n===null)return "—";
+  let formatter=numberFormats.get(places);
+  if(!formatter){formatter=new Intl.NumberFormat("id-ID",{maximumFractionDigits:places});numberFormats.set(places,formatter);}
+  return formatter.format(Number(format(n,places)));
+}
 const asNum=(s:string|undefined)=>s===undefined?"—":num(decimal(s),1);
 const metric=(s:Summary,places=1)=>(s.estimated&&s.value!==null?"≈ ":"")+num(s.value,places);
 const status=(s:Summary)=>s.state==="empty"?"Belum ada catatan":s.state==="unknown"?"Belum diketahui":s.state==="partial"?"Subtotal · data belum lengkap":s.estimated?"Estimasi bersumber":"Terhitung";
-const dateText=(date:string,short=false)=>new Intl.DateTimeFormat("id-ID",{weekday:short?"short":"long",day:"numeric",month:"short",...(short?{}:{year:"numeric"}) ,timeZone:"Asia/Jakarta"}).format(new Date(date+"T12:00:00+07:00"));
+const shortDateFormat=new Intl.DateTimeFormat("id-ID",{weekday:"short",day:"numeric",month:"short",timeZone:"Asia/Jakarta"});
+const longDateFormat=new Intl.DateTimeFormat("id-ID",{weekday:"long",day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Jakarta"});
+const dateText=(date:string,short=false)=>(short?shortDateFormat:longDateFormat).format(new Date(date+"T12:00:00+07:00"));
 function shiftDate(date:string,delta:number){const d=new Date(date+"T12:00:00+07:00");d.setUTCDate(d.getUTCDate()+delta);return jakartaDateTime(d).localDate;}
 function Logo(){return <div className="brand"><img src={import.meta.env.BASE_URL+"mark.svg"} className="brand-mark" alt=""/>Protein AI</div>;}
 function Ring({percent}:{percent:number|null}){return <div className="ring" aria-label={percent===null?"Target atau jumlah belum diketahui":Math.round(percent)+" persen"}><div className="ring-ticks">{Array.from({length:60},(_,i)=><i key={i} className={percent!==null&&i<Math.round(percent*.6)?"filled":""} style={{transform:"rotate("+i*6+"deg)"}}/>)}</div><strong>{percent===null?"—":Math.round(percent)+"%"}</strong></div>;}
@@ -189,6 +197,32 @@ function CoachChat({data,date}:{data:JournalData;date:string}){
   const [draft,setDraft]=useState("");
   const [turns,setTurns]=useState<Turn[]>([]);
   const latest=useRef<HTMLElement|null>(null);
+  const panel=useRef<HTMLElement|null>(null);
+  const form=useRef<HTMLFormElement|null>(null);
+  // Chrome can resize the layout viewport for the IME; browsers that resize only
+  // the visual viewport still need a non-overlay navigation while it is shortened.
+  useEffect(()=>{
+    const viewport=window.visualViewport;
+    let frame=0;
+    const resize=()=>{
+      const compact=!!viewport&&viewport.scale===1&&window.innerHeight-viewport.height>100;
+      panel.current?.toggleAttribute("data-keyboard-viewport",compact);
+      cancelAnimationFrame(frame);
+      if((compact||window.innerHeight<=500)&&form.current?.contains(document.activeElement)){
+        frame=requestAnimationFrame(()=>{
+          const element=form.current;
+          if(!element)return;
+          const rect=element.getBoundingClientRect(), top=viewport?.offsetTop??0,
+            height=viewport?.height??window.innerHeight;
+          if(rect.top<top||rect.bottom>top+height-8)element.scrollIntoView({block:"center",behavior:"instant"});
+        });
+      }
+    };
+    window.addEventListener("resize",resize);
+    viewport?.addEventListener("resize",resize);
+    resize();
+    return()=>{cancelAnimationFrame(frame);window.removeEventListener("resize",resize);viewport?.removeEventListener("resize",resize);};
+  },[]);
   useEffect(()=>{if(turns.length)latest.current?.scrollIntoView({block:"nearest"});},[turns]);
   const size=preference(data,"tumblerMl"), name=preference(data,"displayName").trim();
   const [proposal,setProposal]=useState("");
@@ -227,7 +261,7 @@ function CoachChat({data,date}:{data:JournalData;date:string}){
     setTurns([turn,...turns.slice(0,9)]);
     setDraft("");
   }
-  return <section className="chat-panel" aria-label="Percakapan Coach">
+  return <section ref={panel} className="chat-panel" aria-label="Percakapan Coach">
     <div className="chat-intro"><span className="coach-icon"><AudioLines size={22}/></span><div><strong>{name?"Hai, "+name+"!":"Hai, bro!"}</strong><p>Mau cek apa dari jurnal lu?</p></div></div>
     <details className="chat-info"><summary>Tentang chat</summary><p className="muted">Sein Pro Ein · Jawaban otomatis dari jurnal lokal. Maksimal 10 tanya jawab terakhir; hilang saat keluar dari Coach atau kapasitas tumbler berubah. Chat tidak mengubah jurnal.</p></details>
     <div className="chat-turns" aria-live="polite">{turns.slice().reverse().map((t,i)=><article ref={i===turns.length-1?latest:null} key={i}><div className="chat-question">{t.question}</div><div className="chat-answer"><span className="coach-icon"><AudioLines size={16}/></span><p>{t.answer}</p></div></article>)}</div>
@@ -240,9 +274,9 @@ function CoachChat({data,date}:{data:JournalData;date:string}){
       <div className="chat-chips" aria-label="Pertanyaan cepat">
         {["Protein","Kalori","Air","Gula tambahan","Tren protein","Kenapa?"].map(s=><button key={s} className="chip" onClick={()=>ask(s)}>{s}</button>)}
       </div>
-      <form className="composer-form" onSubmit={e=>{e.preventDefault();ask(draft)}}>
+      <form ref={form} className="composer-form" onSubmit={e=>{e.preventDefault();ask(draft)}}>
         <input aria-label="Tanya Coach Sein" value={draft} maxLength={240} onChange={e=>setDraft(e.target.value)} placeholder="Tanya Coach Sein…"/>
-        <button className="primary send-button" aria-label="Tanya" disabled={!draft.trim()}><Send size={19}/></button>
+        <button className="primary send-button" aria-label="Tanya" disabled={busy||!draft.trim()}><Send size={19}/></button>
       </form>
       {!!turns.length&&<button className="text-button clear-chat" disabled={busy} onClick={()=>{setProposal("");setTurns([]);setDraft("")}}>Bersihkan chat</button>}
     </div>
@@ -370,12 +404,19 @@ function Day({data,date,today,onRoute}:{data:JournalData;date:string;today:boole
 }
 function HistoryPage({data,onRoute,today}:{data:JournalData;onRoute:(r:Route)=>void;today:string}){
   const [query,setQuery]=useState(""),[date,setDate]=useState("");
-  const allDates=Array.from(new Set([today,...data.meals.map(m=>m.date),...data.drinks.map(d=>d.date),...data.reviews.map(r=>r.date)])).sort().reverse();
-  const dates=(date?[date]:allDates).filter(d=>!query||data.meals.some(m=>m.date===d&&m.name.toLocaleLowerCase("id").includes(query.toLocaleLowerCase("id"))));
+  const byDate=new Map<string,MealRecord[]>();
+  for(const meal of data.meals){
+    const list=byDate.get(meal.date);
+    if(list)list.push(meal);else byDate.set(meal.date,[meal]);
+  }
+  const reviews=new Map(data.reviews.map(r=>[r.date,r.status]));
+  const allDates=Array.from(new Set([today,...byDate.keys(),...data.drinks.map(d=>d.date),...reviews.keys()])).sort().reverse();
+  const needle=query.toLocaleLowerCase("id");
+  const dates=(date?[date]:allDates).filter(d=>!needle||byDate.get(d)?.some(m=>m.name.toLocaleLowerCase("id").includes(needle)));
   return <><div className="day-heading"><h1>Riwayat</h1><CalendarDays size={23}/></div><section className="card history-filter"><label className="search-field"><Search size={18}/><input aria-label="Cari makanan" placeholder="Cari makanan" value={query} onChange={e=>setQuery(e.target.value)}/></label><label className="field"><span>Pilih tanggal</span><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>{date&&<button className="text-button" onClick={()=>setDate("")}>Semua tanggal</button>}</section>
     {!date&&!query&&<WeeklyPanel data={data} today={today} onRoute={onRoute}/>}
     {dates.length===0&&<div className="card empty">Tidak ada hasil.</div>}
-    {dates.map(d=>{const m=data.meals.filter(x=>x.date===d),s=mealSummary(m,"energy"),p=mealSummary(m,"protein");return <button key={d} className="card day-row" onClick={()=>onRoute({name:"day",date:d})}><div><strong>{dateText(d)}</strong><small>{m.length} konsumsi · {data.reviews.find(r=>r.date===d)?.status==="complete"?"Cukup lengkap":"Belum lengkap / ditinjau"}</small></div><div className="day-row-values"><strong>{metric(s,0)} kkal</strong><small>{metric(p)} g protein</small></div><ChevronRight size={20}/></button>})}
+    {dates.map(d=>{const m=byDate.get(d)??[],s=mealSummary(m,"energy"),p=mealSummary(m,"protein");return <button key={d} className="card day-row" onClick={()=>onRoute({name:"day",date:d})}><div><strong>{dateText(d)}</strong><small>{m.length} konsumsi · {reviews.get(d)==="complete"?"Cukup lengkap":"Belum lengkap / ditinjau"}</small></div><div className="day-row-values"><strong>{metric(s,0)} kkal</strong><small>{metric(p)} g protein</small></div><ChevronRight size={20}/></button>})}
     {data.analyses.length>0&&<section className="card detail-nutrition"><h2>Cek gizi (bukan konsumsi)</h2>{data.analyses.slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(a=><button className="detail-line button-line" key={a.id} onClick={()=>onRoute({name:"analysis",id:a.id})}><span>{a.draft.name}<small>{a.convertedMealId?"Sudah dicatat":"Analisis manual"}</small></span><ChevronRight size={18}/></button>)}</section>}
     </>;
 }

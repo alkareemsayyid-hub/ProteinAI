@@ -50,5 +50,7 @@ test("NFR-03 warm offline journal with 1000 synthetic meals",async({page,context
   }
   const p95=(x:number[])=>Math.round([...x].sort((a,b)=>a-b)[28]);
   console.log(JSON.stringify({openP95:p95(load),saveP95:p95(save),load,save}));
+  expect(p95(load)).toBeLessThanOrEqual(3000);
+  expect(p95(save)).toBeLessThanOrEqual(1000);
   expect(external).toEqual([]);
 });

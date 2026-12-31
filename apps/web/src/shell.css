@@ -108,7 +108,7 @@ nav .add-nav:active{transform:scale(.96)}
    Short screens use in-flow navigation so no fixed overlay can intercept taps. */
 .chat-composer{bottom:var(--nav-clearance)}
 .composer-form{scroll-margin-block:16px var(--nav-clearance)}
-:where(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+summary:focus-visible{outline:3px solid var(--water);outline-offset:2px}
 @media(max-height:500px){
   .shell:has(.coach-page){padding-bottom:16px}
   .shell:has(.coach-page) nav{position:static;transform:none;width:100%;margin-top:48px}
@@ -116,3 +116,20 @@ nav .add-nav:active{transform:scale(.96)}
   .coach-page .composer-form{scroll-margin-block:12px}
 }
 @media(prefers-reduced-motion:reduce){nav .add-nav:active{transform:none}}
+
+/* Keyboard fallback for browsers with a visual-only viewport resize. */
+.shell:has(.chat-panel[data-keyboard-viewport]){padding-bottom:16px}
+.shell:has(.chat-panel[data-keyboard-viewport]) nav{position:static;transform:none;width:100%;margin-top:48px}
+.coach-page:has(.chat-panel[data-keyboard-viewport]){min-height:0}
+.chat-panel[data-keyboard-viewport] .chat-composer{position:static}
+.chat-panel[data-keyboard-viewport] .composer-form{scroll-margin-block:12px}
+/* Long labels and small touch screens retain readable, unclipped controls. */
+.day-row>div:first-child,.detail-head>div:first-child{min-width:0;overflow-wrap:anywhere}
+.chat-intro>div{min-width:0;overflow-wrap:anywhere}
+.composer-form:focus-within{border-color:var(--water)}
+@media(pointer:coarse){input:not([type=checkbox]),select,textarea{font-size:16px}}
+
+.shell{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:max(16px,env(safe-area-inset-top,0px))}
+@media(max-width:370px){.shell{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));padding-top:max(12px,env(safe-area-inset-top,0px))}}
+@media(min-width:760px){.shell{padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));padding-top:max(25px,env(safe-area-inset-top,0px))}}
+nav{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}

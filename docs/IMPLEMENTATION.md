@@ -61,3 +61,7 @@ See [Visual food intelligence](PHASE-05B.3.md). Encrypted photo jobs, multi-view
 ## Phase 05B.4 checkpoint
 
 See [Mixed Dish & Portion Intelligence](PHASE-05B.4.md). Five deterministic menu worksheets, explicit component/extra-ingredient decisions, weighed edible-minus-leftover, precisely computed homogeneous recipe fractions, user-defined conditional portion scenarios, and check-only correction are implemented locally. IndexedDB v4 preserves previous stores; backup payload v2 accepts v1. The visual model is still not qualified; no invented recipe/weight values or hidden-ingredient estimates. Representative measured nutrition validation, personal portion learning, Coach Sein structured memory/reminders, real-device QA, and release remain open.
+
+## Phase 07.3 checkpoint
+
+See [RC4 polishing and regression validation](PHASE-07.3.md). The release candidate is staged locally; no public release or main merge. QA-072-01 passes the short-viewport browser regression without manual scroll assistance. Physical IME, installed PWA, authenticated hosting, device performance and model qualification remain gates.

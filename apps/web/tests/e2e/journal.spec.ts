@@ -246,3 +246,31 @@ test("refined navigation, profile, disclosure and chat layout",async({page})=>{
     await expect(page.locator("article")).toHaveCount(0);
   }
 });
+
+test("history grouping, case-insensitive search and date filter preserve whole-day totals",async({page})=>{
+  await today(page);
+  await addManual(page,"Menu Alfa");
+  await expect(page.getByRole("heading",{name:"Detail konsumsi"})).toBeVisible();
+  await page.reload();
+  await addManual(page,"Menu Beta");
+  await expect(page.getByRole("heading",{name:"Detail konsumsi"})).toBeVisible();
+  await page.reload();
+  await page.getByRole("button",{name:"Riwayat",exact:true}).click();
+  const row=page.locator(".day-row");
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("480 kkal");
+  const search=page.getByRole("textbox",{name:"Cari makanan"});
+  await search.fill("ALFA");
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("2 konsumsi");
+  await expect(row).toContainText("480 kkal");
+  await search.fill("tidak ditemukan");
+  await expect(page.getByText("Tidak ada hasil.")).toBeVisible();
+  await search.clear();
+  const date=page.locator('input[type="date"]');
+  await date.fill("2000-01-01");
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("0 konsumsi");
+  await page.getByRole("button",{name:"Semua tanggal"}).click();
+  await expect(row).toContainText("480 kkal");
+});
