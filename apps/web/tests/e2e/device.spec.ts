@@ -15,9 +15,9 @@ async function reachable(control: Locator) {
 }
 
 // Browser emulation only; neither a real Android keyboard nor an installed OS PWA.
-test.describe("Phase 07.2 touch device emulation", () => {
+test.describe("Phase 07.3 touch device emulation", () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-  test("touch navigation, rotation and shortened viewport allow journal actions after scrolling", async ({ page, context, baseURL }) => {
+  test("touch navigation, rotation and shortened viewport send directly; offline journal", async ({ page, context, baseURL }) => {
     const errors: string[] = [], external: string[] = [];
     page.on("pageerror", e => errors.push(e.message));
     context.on("request", r => {
@@ -53,17 +53,17 @@ test.describe("Phase 07.2 touch device emulation", () => {
     await page.setViewportSize({width:320,height:330});
     await composer.fill("Berapa air hari ini?");
     const send=page.getByRole("button",{name:"Tanya",exact:true});
-    const before=await send.evaluate(el=>{
+    // No manual scroll, trial click, or scrollIntoView: app must expose the send hit target.
+    await expect.poll(()=>send.evaluate(el=>{
       const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
-      return {box:{x:r.x,y:r.y,w:r.width,h:r.height},hit:hit?.closest("button")?.getAttribute("aria-label")??hit?.tagName??null,viewport:innerHeight,scrollY,scrollHeight:document.documentElement.scrollHeight};
-    });
-    console.log("Short viewport send:",JSON.stringify(before));
-    // Scroll the composer away from the fixed navigation if necessary.
-    await send.evaluate(el=>el.scrollIntoView({block:"center"}));
-    await reachable(send);
+      return !!hit&&(hit===el||el.contains(hit))&&r.top>=0&&r.bottom<=innerHeight;
+    })).toBe(true);
+    await expect(nav).toHaveCSS("position","static");
     await send.tap();
     await expect(page.locator("article").last()).toContainText("Berapa air hari ini?");
     await fits(page);
+    await page.setViewportSize({width:390,height:844});
+    await expect(nav).toHaveCSS("position","fixed");
     await page.setViewportSize({width:844,height:390});
     await nav.getByRole("button",{name:"Hari Ini",exact:true}).tap();
     await context.setOffline(true);

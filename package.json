@@ -1,6 +1,6 @@
 {
   "name": "protein-ai",
-  "version": "0.3.0-rc.3",
+  "version": "0.3.0-rc.6",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,7 +11,7 @@
     "packages/domain"
   ],
   "scripts": {
-    "test": "node --test packages/domain/tests/*.test.ts apps/web/tests/repository.test.ts apps/web/tests/companion.test.ts",
+    "test": "node --test packages/domain/tests/*.test.ts apps/web/tests/repository.test.ts apps/web/tests/companion.test.ts apps/web/tests/coach-personal.test.ts",
     "dev": "npm run dev --workspace @protein-ai/web",
     "build": "npm run build --workspace @protein-ai/web",
     "test:e2e": "playwright test",
