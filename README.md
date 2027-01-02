@@ -2,6 +2,7 @@
 
 Personal nutrition and hypertrophy journal, mobile-first and local-first. RC6 adds page transitions, an animated brand introduction, personalized Coach replies and optional on-device read-aloud. Use synthetic data during QA. Physical device validation, signed-in checks, model qualification and owner review remain open.
 
+- [Coach Sein generative AI and Live Voice feasibility, research only (Phase 08.1)](docs/PHASE-08.1.md)
 - [RC6 motion and personalized Coach (Phase 07.3G)](docs/PHASE-07.3G.md)
 - [RC5 security headers and device validation (Phase 07.3F)](docs/PHASE-07.3F.md)
 - [RC4 internal deployment and device validation (Phase 07.3E)](docs/PHASE-07.3E.md)
