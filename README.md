@@ -1,7 +1,8 @@
-# Protein AI — v0.3.0-rc.5
+# Protein AI — v0.3.0-rc.6
 
-Personal nutrition and hypertrophy journal, mobile-first and local-first. RC5 is deployed for internal testing. HTTP checks confirmed the security and cache policies on all 29 application URLs. Use synthetic data during QA. Public release is on hold pending signed-in browser verification, device evidence, review and model qualification.
+Personal nutrition and hypertrophy journal, mobile-first and local-first. RC6 adds page transitions, an animated brand introduction, personalized Coach replies and optional on-device read-aloud. Use synthetic data during QA. Physical device validation, signed-in checks, model qualification and owner review remain open.
 
+- [RC6 motion and personalized Coach (Phase 07.3G)](docs/PHASE-07.3G.md)
 - [RC5 security headers and device validation (Phase 07.3F)](docs/PHASE-07.3F.md)
 - [RC4 internal deployment and device validation (Phase 07.3E)](docs/PHASE-07.3E.md)
 - [RC4 bug fixes, UI/UX polishing & optimization (Phase 07.3)](docs/PHASE-07.3.md)

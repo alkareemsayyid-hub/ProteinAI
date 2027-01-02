@@ -27,7 +27,7 @@ Phase 05A.1 closes the bootstrap build, dependency lockfile, initial domain engi
 | DAY, TRD, HYD, SUG, MIC | day summary, basic history and review, water/other classification, added sugar only, available secondary nutrients; trends and full reference micro targets pending |
 | COA, MEM, REM | rule-based local summary only; LLM/structured memory/reminders follow |
 | OFF, PRI, BAK | offline static shell, local DB, encrypted backup/restore, storage status; physical device QA, app-level lock, migration drill and deployment pending |
-| VIS, QA, EXT | image/label recognition and benchmarks, laptop companion, voice/WhatsApp later |
+| VIS, QA, EXT | image/label recognition and benchmarks, laptop companion, on-device read-aloud in RC6, live voice/WhatsApp later |
 
 ## Testing
 
@@ -65,3 +65,5 @@ See [Mixed Dish & Portion Intelligence](PHASE-05B.4.md). Five deterministic menu
 ## Phase 07.3 checkpoint
 
 [RC4 polishing](PHASE-07.3.md) addresses the Coach send target on short viewports. [RC4 deployment](PHASE-07.3E.md) revealed missing response headers. [RC5 security and device validation](PHASE-07.3F.md) supersedes that deployment. The live HTTP checks now pass. Signed-in browser behavior, physical keyboard, standalone installation, accessibility, device performance, owner review and model qualification remain open. The pull request is still a draft.
+
+[RC6 motion and Coach personalization](PHASE-07.3G.md) adds navigation feedback, an animated launch, optional Indonesian read-aloud and personal greetings. The single-owner display configuration stays outside Git. Signed-in checks and physical validation must use the new candidate.

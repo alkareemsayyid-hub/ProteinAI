@@ -1,0 +1,39 @@
+/* The first grid cell supplies the width of one tab, including in compact mode. */
+nav button:first-child{position:relative}
+nav button:first-child::before{
+  content:"";position:absolute;inset:-8px 0 auto;height:3px;pointer-events:none;
+  background:var(--brand);clip-path:inset(0 max(0px,50% - 14px) round 8px);
+  transform:translateX(var(--tab-offset,0%));
+}
+nav[data-tab="history"]{--tab-offset:100%}
+nav[data-tab="coach"]{--tab-offset:300%}
+nav[data-tab="profile"]{--tab-offset:400%}
+@media(prefers-reduced-motion:no-preference){
+  main[data-motion="next"]{--enter-x:10px}
+  main[data-motion="previous"]{--enter-x:-10px}
+  main[data-motion="up"]{--enter-y:15px}
+  main[data-motion]:not([data-motion="still"]){animation:page-in .225s cubic-bezier(.2,.76,.26,1)}
+  nav button:first-child::before{transition:transform .29s cubic-bezier(.22,.78,.25,1)}
+  nav button{transition:color .17s ease}
+  nav button[aria-current] svg{animation:tab-in .29s cubic-bezier(.2,.75,.25,1)}
+  nav button:active svg{scale:.91}
+  nav .add-nav{transition:transform .14s ease}
+  .chat-turns article:last-child{animation:reply-in .19s ease-out}
+  @keyframes page-in{from{opacity:.42;transform:translate(var(--enter-x,0),var(--enter-y,0))}}
+  @keyframes tab-in{0%{transform:scale(.9)}57%{transform:translateY(-3px) scale(1.09)}100%{transform:none}}
+  @keyframes reply-in{from{opacity:.35;transform:translateY(6px)}}
+}
+.chat-intro>div{flex:1}
+.listen{
+  min-width:44px;min-height:44px;flex:none;display:grid;place-items:center;
+  color:var(--brand);background:var(--coach);border:0;border-radius:50%;
+}
+.listen[data-playing="true"]{color:white;background:#d41430}
+.chat-answer .listen{align-self:flex-start;background:transparent;color:var(--muted)}
+.chat-answer .listen[data-playing="true"]{background:var(--coach);color:var(--brand)}
+.chat-answer p{max-width:calc(100% - 88px);overflow-wrap:anywhere}
+.voice-note{font-size:14px;color:var(--text);line-height:1.4;padding:10px 12px;background:var(--surface);border-radius:14px}
+@media(prefers-reduced-motion:no-preference){
+  .listen{transition:transform .14s ease,background-color .16s ease}
+  .listen:active{transform:scale(.93)}
+}

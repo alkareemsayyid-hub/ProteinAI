@@ -50,3 +50,17 @@ assert.equal(post.status, 405);
 assert.equal(post.headers.get("allow"), "GET, HEAD");
 security(post);
 console.log(count, "GET/HEAD route pairs passed, including security policy, cache, bytes, 404 and 405 checks.");
+
+// Synthetic fixtures only. Service access alone has no signed-in user.
+const ownerUrl="https://qa.invalid/coach-profile.json";
+const dummy={name:"Tara",alias:"Bintang",first:"Dara",full:"Dara Tara"};
+const env={COACH_DISPLAY_PROFILE:JSON.stringify({...dummy,extra:"ignored"})};
+const signed=new Request(ownerUrl,{headers:{"oai-authenticated-user-id":"fixture"}});
+assert.equal((await worker.fetch(new Request(ownerUrl),env)).status,401);
+assert.equal((await worker.fetch(signed,{})).status,404);
+const personal=await worker.fetch(signed,env);
+assert.equal(personal.status,200);
+assert.equal(personal.headers.get("cache-control"),"private, no-store");
+security(personal);
+assert.deepEqual(await personal.json(),dummy);
+console.log("Profile isolation and display field checks passed.");
